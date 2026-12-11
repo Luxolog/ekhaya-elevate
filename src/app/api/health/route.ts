@@ -1,0 +1,15 @@
+import { NextResponse } from "next/server";
+import { sql } from "@/db";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    const result = await sql`select current_database() as database, current_timestamp as checked_at`;
+    return NextResponse.json({ ok: true, service: "ekhaya-elevate", database: result[0]?.database, checkedAt: result[0]?.checked_at });
+  } catch (error) {
+    console.error("Database health check failed", error);
+    return NextResponse.json({ ok: false, service: "ekhaya-elevate", error: "Database connection unavailable" }, { status: 503 });
+  }
+}
