@@ -1,0 +1,48 @@
+import { NextRequest, NextResponse } from "next/server";
+import { hash } from "bcryptjs";
+import { z } from "zod";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { emailVerificationTokens, users } from "@/db/schema";
+import { createOpaqueToken, hashToken } from "@/lib/auth";
+import { sendVerificationEmail } from "@/lib/email";
+
+export const runtime = "nodejs";
+const schema = z.object({
+  fullName: z.string().trim().min(2).max(160),
+  email: z.email().max(254),
+  password: z.string().min(12).max(128),
+  acceptTerms: z.literal(true),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const parsed = schema.safeParse(await request.json());
+    if (!parsed.success) return NextResponse.json({ error: "Enter a valid name, email, password of at least 12 characters, and accept the terms." }, { status: 400 });
+    const fullName = parsed.data.fullName;
+    const email = parsed.data.email.trim();
+    const emailNormalized = email.toLowerCase();
+    const existing = await db.select({ id: users.id }).from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
+    if (existing.length) return NextResponse.json({ error: "An account with this email already exists. Try signing in or contact support." }, { status: 409 });
+    const passwordHash = await hash(parsed.data.password, 12);
+    const inserted = await db.insert(users).values({
+      fullName, email, emailNormalized, passwordHash, status: "pending_verification", owner: false,
+    }).returning({ id: users.id });
+    const userId = inserted[0]?.id;
+    if (!userId) throw new Error("Could not create the account.");
+    const token = createOpaqueToken();
+    await db.insert(emailVerificationTokens).values({
+      userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
+    try {
+      await sendVerificationEmail(email, token);
+    } catch (mailError) {
+      console.error("Verification email delivery failed", mailError);
+      return NextResponse.json({ error: "Your account was created but the verification email could not be sent. Email delivery needs configuration before you can continue." }, { status: 503 });
+    }
+    return NextResponse.json({ message: "Account created. Check your email for a verification link." }, { status: 201 });
+  } catch (error) {
+    console.error("Merchant registration failed", error);
+    return NextResponse.json({ error: "Registration is temporarily unavailable. Please try again." }, { status: 500 });
+  }
+}
