@@ -38,7 +38,7 @@ jobs:
           if [[ "$missing" -ne 0 ]]; then
             exit 1
           fi
-          if [[ "$DATABASE_URL" != *"ep-twilight-term-bhuhf4hm"* ]]; then
+          if [[ "$DATABASE_URL" != *"ep-divine-cell-bhflbyyc"* ]]; then
             echo "::error::DATABASE_URL is not the approved isolated acceptance branch endpoint."
             exit 1
           fi
