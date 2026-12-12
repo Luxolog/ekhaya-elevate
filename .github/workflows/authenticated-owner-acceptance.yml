@@ -50,7 +50,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install dependencies
-        run: npm ci
+        run: npm install
       - name: Prepare owner only on isolated acceptance database
         run: node scripts/prepare-acceptance-owner.mjs
       - name: Build application
