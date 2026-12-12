@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { hash } from "bcryptjs";
 
@@ -22,3 +23,6 @@ await sql`
     updated_at = now()
 `;
 console.log("Isolated acceptance owner is ready.");
+
+const loginEmailKeyHash = createHash("sha256").update("login-email:" + email).digest("hex");
+await sql`DELETE FROM auth_rate_limits WHERE key_hash = ${loginEmailKeyHash}`;
