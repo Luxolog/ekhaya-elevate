@@ -152,8 +152,3 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   return NextResponse.json({ verified: true, status: "active", method: parsed.data.method });
 }
 
-function verificationTokenUnavailable(): string {
-  // Only the token hash is persisted. The raw token is supplied at challenge
-  // creation and must be retained by the authorised user for the proof step.
-  return "";
-}
