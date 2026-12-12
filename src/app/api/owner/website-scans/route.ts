@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { authRateLimits, websiteProspects, websiteScanPages, websiteScans } from "@/db/schema";
+import { websiteProspects, websiteScanPages, websiteScans } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { runWebsiteScan } from "@/lib/website-intelligence/scanner";
+import { allowAttempt, sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,22 +16,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Owner access is required." }, { status: 403 });
   }
 
-  const rateKey = createHash("sha256").update("website-scan:" + user.id).digest("hex");
-  const now = new Date();
-  const cutoff = new Date(now.getTime() - 60_000);
+  if (!(await sameOrigin(request))) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  if (!(await allowAttempt("website-scan:" + user.id, 3, 60_000))) {
+    return NextResponse.json({ error: "Scan limit reached. Please wait one minute before starting another scan." }, { status: 429 });
+  }
   try {
-    await getDb().insert(authRateLimits).values({ keyHash: rateKey, windowStartedAt: now, attempts: 1, updatedAt: now })
-      .onConflictDoUpdate({
-        target: authRateLimits.keyHash,
-        set: {
-          attempts: sql\`case when \${authRateLimits.windowStartedAt} < \${cutoff} then 1 else \${authRateLimits.attempts} + 1 end\`,
-          windowStartedAt: sql\`case when \${authRateLimits.windowStartedAt} < \${cutoff} then \${now} else \${authRateLimits.windowStartedAt} end\`,
-          updatedAt: now,
-        },
-      });
-    const limits = await getDb().select({ attempts: authRateLimits.attempts }).from(authRateLimits).where(eq(authRateLimits.keyHash, rateKey)).limit(1);
-    if ((limits[0]?.attempts || 0) > 3) return NextResponse.json({ error: "Scan limit reached. Please wait one minute before starting another scan." }, { status: 429 });
-
     const body = await request.json().catch(() => null) as { url?: unknown; businessName?: unknown; contactName?: unknown; email?: unknown; phone?: unknown } | null;
     if (!body || typeof body.url !== "string") return NextResponse.json({ error: "A website URL is required." }, { status: 400 });
     const businessName = typeof body.businessName === "string" ? body.businessName.trim().slice(0, 180) : null;
