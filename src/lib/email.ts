@@ -24,3 +24,15 @@ export async function sendVerificationEmail(to: string, token: string) {
     html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#12172b"><p style="font-weight:800;letter-spacing:2px;color:#3157d5">EKHAYA ELEVATE</p><h1>Verify your email address</h1><p>Confirm your email to activate your Ekhaya Elevate merchant account.</p><p><a href="${verifyUrl.toString()}" style="display:inline-block;background:#3157d5;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none">Verify email</a></p><p>This link expires in 24 hours. If you did not create this account, ignore this email.</p></div>`,
   });
 }
+
+export async function sendPasswordResetEmail(to: string, token: string) {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const resetUrl = new URL("/elevate/reset-password/", appUrl);
+  resetUrl.searchParams.set("token", token);
+  const from = process.env.SMTP_FROM || "Ekhaya Technologies <hello@ekhayascents.co.za>";
+  await getTransport().sendMail({
+    from, to, subject: "Reset your Ekhaya Elevate password",
+    text: `Use this link to reset your Ekhaya Elevate password: ${resetUrl.toString()}\n\nThis link expires in 60 minutes. If you did not request a reset, ignore this email.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#12172b"><p style="font-weight:800;letter-spacing:2px;color:#3157d5">EKHAYA ELEVATE</p><h1>Reset your password</h1><p>We received a request to reset your Ekhaya Elevate password.</p><p><a href="${resetUrl.toString()}" style="display:inline-block;background:#3157d5;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none">Reset password</a></p><p>This link expires in 60 minutes. If you did not request this, ignore the email.</p></div>`,
+  });
+}
