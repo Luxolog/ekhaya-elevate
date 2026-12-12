@@ -441,3 +441,18 @@ export const competitorIntelligenceReports = pgTable("competitor_intelligence_re
   index("competitor_intelligence_owner_created_idx").on(table.ownerUserId, table.createdAt),
   index("competitor_intelligence_prospect_created_idx").on(table.prospectId, table.createdAt),
 ]);
+
+
+/** Short-lived one-time authorisations for owner-approved deployments. */
+export const deploymentOtpChallenges = pgTable("deployment_otp_challenges", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  codeHash: varchar("code_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").default(0).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  index("deployment_otp_owner_created_idx").on(table.ownerUserId, table.createdAt),
+  index("deployment_otp_expiry_idx").on(table.expiresAt),
+]);
