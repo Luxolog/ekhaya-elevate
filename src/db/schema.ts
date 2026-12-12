@@ -312,6 +312,20 @@ export const websiteAudits = pgTable("website_audits", {
 ]);
 
 
+/** Persisted Google PageSpeed mobile and desktop snapshots for owner website audits. */
+export const websitePerformanceAudits = pgTable("website_performance_audits", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  websiteAuditId: uuid("website_audit_id").notNull().references(() => websiteAudits.id, { onDelete: "cascade" }),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  websiteUrl: text("website_url").notNull(),
+  result: jsonb("result").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("website_performance_audits_owner_created_idx").on(table.ownerUserId, table.createdAt),
+  index("website_performance_audits_audit_created_idx").on(table.websiteAuditId, table.createdAt),
+]);
+
+
 /** Owner-managed sales prospects; deliberately separate from registered merchant businesses. */
 export const websiteProspects = pgTable("website_prospects", {
   id: uuid("id").defaultRandom().primaryKey(),
