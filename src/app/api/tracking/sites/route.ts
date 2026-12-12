@@ -1,4 +1,5 @@
 import { randomBytes, createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -12,13 +13,19 @@ export const dynamic = "force-dynamic";
 
 const domainSchema = z.string().trim().min(4).max(253).refine((value) => {
   try {
-    const candidate = value.replace(/^https?:\/\//i, "").split("/")[0].split(":")[0].toLowerCase();
-    return candidate.includes(".") && !candidate.includes(" ") && !candidate.includes("localhost");
+    const input = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    const parsed = new URL(input);
+    return (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      !parsed.username && !parsed.password && !parsed.port &&
+      parsed.pathname === "/" && !parsed.search && !parsed.hash &&
+      parsed.hostname.includes(".") && isIP(parsed.hostname) === 0 &&
+      parsed.hostname.length <= 253;
   } catch { return false; }
-}, "Enter a public website domain, for example example.co.za.");
+}, "Enter a public website hostname without a path, port or credentials.");
 
 function normaliseDomain(value: string) {
-  return value.replace(/^https?:\/\//i, "").split("/")[0].split(":")[0].toLowerCase().replace(/^www\./, "");
+  const input = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  return new URL(input).hostname.toLowerCase().replace(/^www\./, "");
 }
 
 export async function GET(request: NextRequest) {
