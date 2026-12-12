@@ -8,7 +8,7 @@ export type BusinessSubscriptionAccess = {
   reason: "active" | "trial" | "grace_period" | "missing" | "expired" | "suspended";
 };
 
-/** Read-only subscription gate. It never marks an invoice paid or mutates subscription state. */
+/** Enforces subscription access and suspends expired trials or overdue accounts; it never marks an invoice paid or changes payment status. */
 export async function getBusinessSubscriptionAccess(businessId: string): Promise<BusinessSubscriptionAccess> {
   const rows = await getDb().select({
     id: subscriptions.id,
