@@ -28,6 +28,10 @@ Ekhaya Elevate is an AI-first business discoverability and marketing workspace f
 
 Never commit `.env.local` or production credentials. Use the direct Neon connection for migrations. The app's runtime connection is configured separately so it can be moved to a pooled endpoint when available.
 
-## Status
+## Milestone 1 development status
 
-Foundation scaffold in progress. No production deployment is configured or authorised by this repository setup.
+The `milestone-1-foundation` branch contains the initial merchant identity and membership schema, SQL migration, registration, email verification, login, logout, session handling, and a protected starter dashboard. SMTP delivery and the Neon development database still require configuration and end-to-end verification. No production deployment is authorised by this repository setup.
+
+## Required local environment
+
+Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the dedicated development Neon database. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` for verification email delivery. Set `OWNER_EMAIL` before enabling owner administration. Never commit `.env.local`.
