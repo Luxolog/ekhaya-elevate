@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { businesses, businessMemberships, prospectActivities, users, websiteProspects } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { sameOrigin } from "@/lib/security";
+import { allowAttempt, sameOrigin } from "@/lib/security";
 import { matchesProspectBusinessDomain, isProspectConversionEligible } from "@/lib/prospect-workflows";
 
 export const runtime = "nodejs";
@@ -21,6 +21,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const owner = await ownerOnly();
   if (!owner) return NextResponse.json({ error: "Not found." }, { status: 404 });
   if (!(await sameOrigin(request))) return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  if (!(await allowAttempt("prospect-workflow:" + user.id, 30))) return NextResponse.json({ error: "Too many requests." }, { status: 429 });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Explicit conversion confirmation is required." }, { status: 400 });
   const { id } = await params;
