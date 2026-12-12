@@ -8,6 +8,9 @@ ALTER TABLE tracking_sites
 ALTER TABLE tracking_sites
   DROP CONSTRAINT IF EXISTS tracking_sites_status_check;
 
+-- Existing tracking sites have no recorded ownership proof; require re-verification.
+UPDATE tracking_sites SET status = 'pending_verification' WHERE status IN ('active', 'paused');
+
 ALTER TABLE tracking_sites
   ADD CONSTRAINT tracking_sites_status_check
   CHECK (status IN ('pending_verification','active','paused','verification_expired','verification_failed'));
