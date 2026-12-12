@@ -50,6 +50,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Apply pending migrations to isolated acceptance database
+        run: npm run db:migrate
       - name: Verify acceptance migration ledger against repository journal
         run: node scripts/verify-acceptance-migrations.mjs
       - name: Prepare owner only on isolated acceptance database
