@@ -102,7 +102,17 @@ async function requestPinned(url: URL): Promise<{ status: number; headers: Recor
       timeout: TIMEOUT_MS,
       maxHeaderSize: 16 * 1024,
       agent: false,
-      lookup: (_hostname, _options, callback) => callback(null, chosen.address, chosen.family),
+      lookup: (_hostname, options, callback) => {
+        // Node's dns.lookup callback contract changes when the request asks
+        // for all addresses: with all:true it must receive an address array.
+        // Supplying a scalar in that mode makes Node treat the address as
+        // undefined and fail with ERR_INVALID_IP_ADDRESS.
+        if (options && typeof options === "object" && "all" in options && options.all) {
+          callback(null, addresses);
+        } else {
+          callback(null, chosen.address, chosen.family);
+        }
+      },
     }, (res) => {
       const chunks: Buffer[] = [];
       let size = 0;
