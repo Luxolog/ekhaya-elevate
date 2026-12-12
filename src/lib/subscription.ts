@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { subscriptions } from "@/db/schema";
 
@@ -11,6 +11,7 @@ export type BusinessSubscriptionAccess = {
 /** Read-only subscription gate. It never marks an invoice paid or mutates subscription state. */
 export async function getBusinessSubscriptionAccess(businessId: string): Promise<BusinessSubscriptionAccess> {
   const rows = await getDb().select({
+    id: subscriptions.id,
     status: subscriptions.status,
     trialEndsAt: subscriptions.trialEndsAt,
     graceEndsOnDay: subscriptions.graceEndsOnDay,
@@ -20,11 +21,23 @@ export async function getBusinessSubscriptionAccess(businessId: string): Promise
   if (subscription.status === "active") return { allowed: true, status: subscription.status, reason: "active" };
   if (subscription.status === "trialing") {
     const allowed = subscription.trialEndsAt.getTime() > Date.now();
-    return { allowed, status: subscription.status, reason: allowed ? "trial" : "expired" };
+    if (!allowed) {
+      const now = new Date();
+      await getDb().update(subscriptions)
+        .set({ status: "suspended", suspendedAt: now, updatedAt: now })
+        .where(and(eq(subscriptions.id, subscription.id), eq(subscriptions.status, "trialing")));
+    }
+    return { allowed, status: allowed ? subscription.status : "suspended", reason: allowed ? "trial" : "expired" };
   }
   if (subscription.status === "past_due") {
     const allowed = new Date().getDate() <= subscription.graceEndsOnDay;
-    return { allowed, status: subscription.status, reason: allowed ? "grace_period" : "suspended" };
+    if (!allowed) {
+      const now = new Date();
+      await getDb().update(subscriptions)
+        .set({ status: "suspended", suspendedAt: now, updatedAt: now })
+        .where(and(eq(subscriptions.id, subscription.id), eq(subscriptions.status, "past_due")));
+    }
+    return { allowed, status: allowed ? subscription.status : "suspended", reason: allowed ? "grace_period" : "suspended" };
   }
   return { allowed: false, status: subscription.status, reason: "suspended" };
 }
