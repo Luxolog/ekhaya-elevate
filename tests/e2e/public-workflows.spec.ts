@@ -80,3 +80,10 @@ test("owner prospect workspace is not exposed to signed-out visitors", async ({ 
   await page.goto("owner/prospects/");
   await expect(page).toHaveURL(/\/elevate\/login\//);
 });
+
+test("tracking-site status changes are not available to signed-out visitors", async ({ request }) => {
+  const response = await request.patch("http://127.0.0.1:3000/elevate/api/tracking/sites/00000000-0000-4000-8000-000000000001/", {
+    data: { status: "paused" },
+  });
+  expect(response.status()).toBe(401);
+});
