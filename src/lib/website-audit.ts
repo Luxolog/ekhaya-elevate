@@ -69,8 +69,9 @@ export function isBlockedAddress(address: string): boolean {
   // Exclude documentation, benchmarking, deprecated transition and special-purpose ranges.
   if ((ip >> 96n) === BigInt("0x20010db8")) return true; // 2001:db8::/32
   if ((ip >> 112n) === BigInt("0x20010002")) return true; // 2001:2::/48
-  if ((ip >> 112n) === BigInt("0x20020000")) return true; // 2002::/16
-  if ((ip >> 105n) === (BigInt("0x20010000") >> 105n)) return true; // 2001::/23
+  if ((ip >> 112n) === BigInt("0x2002")) return true; // 2002::/16
+  if ((ip >> 96n) === BigInt("0x20010000") &&
+      ((ip >> 80n) & 0xffffn) <= 0x01ffn) return true; // 2001::/23
   return false;
 }
 
