@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid site name and public domain." }, { status: 400 });
   const value = parsed.data;
+  if (!(await allowAttempt(`tracking-site-create:${user.id}`, 20, 60 * 60 * 1000))) return NextResponse.json({ error: "Too many tracking sites created. Try again later." }, { status: 429 });
   if (!value.businessId && !user.owner) return NextResponse.json({ error: "A merchant tracking site must be linked to one of your businesses." }, { status: 403 });
   if (value.businessId) {
     const membership = await getDb().select({ id: businessMemberships.id }).from(businessMemberships)
