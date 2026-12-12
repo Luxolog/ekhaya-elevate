@@ -15,7 +15,7 @@ export async function sendVerificationEmail(to: string, token: string) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const verifyUrl = new URL("/elevate/verify/", appUrl);
   verifyUrl.searchParams.set("token", token);
-  const from = process.env.SMTP_FROM || "Ekhaya Technologies <hello@ekhayascents.co.za>";
+  const from = process.env.SMTP_FROM || "Ekhaya Technologies <hello@ekhayatech.co.za>";
   await getTransport().sendMail({
     from,
     to,
@@ -29,7 +29,7 @@ export async function sendPasswordResetEmail(to: string, token: string) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const resetUrl = new URL("/elevate/reset-password/", appUrl);
   resetUrl.searchParams.set("token", token);
-  const from = process.env.SMTP_FROM || "Ekhaya Technologies <hello@ekhayascents.co.za>";
+  const from = process.env.SMTP_FROM || "Ekhaya Technologies <hello@ekhayatech.co.za>";
   await getTransport().sendMail({
     from, to, subject: "Reset your Ekhaya Elevate password",
     text: `Use this link to reset your Ekhaya Elevate password: ${resetUrl.toString()}\n\nThis link expires in 60 minutes. If you did not request a reset, ignore this email.`,
