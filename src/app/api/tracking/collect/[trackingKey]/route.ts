@@ -46,7 +46,7 @@ function cors(origin: string) {
 
 async function findSite(key: string) {
   const rows = await getDb().select({
-    id: trackingSites.id, domain: trackingSites.domain, status: trackingSites.status,
+    id: trackingSites.id, domain: trackingSites.domain, status: trackingSites.status,\n    verified: sql<boolean>`EXISTS (SELECT 1 FROM tracking_site_verifications v WHERE v.site_id = ${trackingSites.id} AND v.verified_at IS NOT NULL)`,
   }).from(trackingSites).where(eq(trackingSites.publicKey, key)).limit(1);
   return rows[0] ?? null;
 }
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ tr
   const { trackingKey } = await context.params;
   const origin = request.headers.get("origin") || "";
   const site = await findSite(trackingKey);
-  if (!site || site.status !== "active" || !originMatches(origin, site.domain)) {
+  if (!site || site.status !== "active" || !site.verified || !originMatches(origin, site.domain)) {
     return NextResponse.json({ error: "Tracking site not authorised." }, { status: 403 });
   }
 
