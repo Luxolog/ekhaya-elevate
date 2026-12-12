@@ -173,6 +173,24 @@ function meta(html: string, key: string, attribute: "name" | "property" = "name"
 }
 function countMatches(value: string, expression: RegExp) { return (value.match(expression) || []).length; }
 
+export function sameOriginPageCandidates(html: string, baseUrl: string, limit = 4): string[] {
+  const base = new URL(baseUrl);
+  const links = (html.match(/<a\\b[^>]*href=["'][^"']+["'][^>]*>/gi) || [])
+    .map((tag) => tag.match(/href=["']([^"']+)["']/i)?.[1]).filter((v): v is string => !!v);
+  const candidates = new Set<string>();
+  for (const href of links) {
+    try {
+      const target = new URL(href, base);
+      target.hash = "";
+      if (target.origin === base.origin && ["http:", "https:"].includes(target.protocol)) {
+        candidates.add(target.toString());
+      }
+    } catch { /* Ignore malformed links. */ }
+    if (candidates.size >= limit) break;
+  }
+  return [...candidates];
+}
+
 export type WebsiteAuditResult = {
   requestedUrl: string; finalUrl: string; scannedAt: string; httpStatus: number;
   responseTimeMs: number; https: boolean; title: string | null; description: string | null;
@@ -221,20 +239,9 @@ export async function auditPublicWebsite(input: string): Promise<WebsiteAuditRes
     h1Count: countMatches(html, /<h1\b/gi), h2Count: countMatches(html, /<h2\b/gi),
     imageCount: imageTags.length, imagesMissingAlt, internalLinks, externalLinks,
   }];
-  const queued = new Set<string>();
-  const candidates: string[] = [];
-  for (const href of links) {
-    try {
-      const target = new URL(href, base);
-      target.hash = "";
-      if (target.origin !== base.origin || !["http:", "https:"].includes(target.protocol)) continue;
-      if (!candidates.includes(target.toString())) candidates.push(target.toString());
-    } catch { /* Ignore malformed links. */ }
-  }
+  const candidates = sameOriginPageCandidates(html, response.finalUrl, 4);
   for (const target of candidates) {
     if (pageEvidence.length >= 5) break;
-    if (queued.has(target)) continue;
-    queued.add(target);
     try {
       const page = await safeGet(target, base.origin);
       const type = String(page.headers["content-type"] || "").toLowerCase();
