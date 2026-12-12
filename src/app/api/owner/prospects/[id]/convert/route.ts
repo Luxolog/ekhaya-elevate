@@ -5,7 +5,7 @@ import { getDb } from "@/db";
 import { businesses, businessMemberships, prospectActivities, users, websiteProspects } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { sameOrigin } from "@/lib/security";
-import { normalizeProspectDomain } from "@/lib/prospect-domain";
+import { matchesProspectBusinessDomain, isProspectConversionEligible } from "@/lib/prospect-workflows";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,12 +33,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const prospect = rows[0];
       if (!prospect) return { kind: "missing" as const };
       if (prospect.convertedBusinessId || prospect.stage === "converted") return { kind: "already" as const, businessId: prospect.convertedBusinessId };
-      if (["not_interested", "lost"].includes(prospect.stage)) return { kind: "ineligible" as const };
-      const domain = normalizeProspectDomain(prospect.websiteUrl);
-      const existingBusinesses = domain
+      if (!isProspectConversionEligible(prospect.stage, prospect.convertedBusinessId)) return { kind: "ineligible" as const };
+      const existingBusinesses = prospect.websiteUrl
         ? await tx.select().from(businesses).where(isNotNull(businesses.websiteUrl))
         : [];
-      let business = existingBusinesses.find((item) => normalizeProspectDomain(item.websiteUrl) === domain) ?? null;
+      let business = existingBusinesses.find((item) => matchesProspectBusinessDomain(prospect.websiteUrl, item.websiteUrl)) ?? null;
       let businessCreated = false;
       if (!business) {
         const slug = slugify(prospect.name) + "-" + prospect.id.slice(0, 8);
