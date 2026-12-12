@@ -157,6 +157,12 @@ export async function updateRecommendationAction(formData: FormData) {
   const access = await getBusinessSubscriptionAccess(businessId);
   if (!access.allowed) return;
 
+  const existing = await getDb().select({ status: auditRecommendations.status })
+    .from(auditRecommendations)
+    .where(and(eq(auditRecommendations.id, recommendationId), eq(auditRecommendations.businessId, businessId)))
+    .limit(1);
+  if (!existing.length) return;
+  const previousStatus = existing[0].status;
   const updated = await getDb().update(auditRecommendations)
     .set({ status, updatedAt: new Date() })
     .where(and(eq(auditRecommendations.id, recommendationId), eq(auditRecommendations.businessId, businessId)))
@@ -168,7 +174,7 @@ export async function updateRecommendationAction(formData: FormData) {
       action: "visibility.recommendation_status_updated",
       entityType: "audit_recommendation",
       entityId: recommendationId,
-      details: { status },
+      details: { fromStatus: previousStatus, toStatus: status },
     });
   }
 

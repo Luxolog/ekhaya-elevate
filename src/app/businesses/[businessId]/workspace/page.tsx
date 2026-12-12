@@ -101,6 +101,14 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
   const signals = Array.isArray(evidence.signals)
     ? evidence.signals as Array<{ key: string; label: string; weight: number; earned: number; complete: boolean; detail: string }>
     : [];
+  const previousEvidence = (audits[1]?.evidence || {}) as Record<string, unknown>;
+  const previousSignals = Array.isArray(previousEvidence.signals)
+    ? previousEvidence.signals as Array<{ key: string; earned: number }>
+    : [];
+  const previousSignalScores = new Map<string, number>(previousSignals.map((signal) => [signal.key, signal.earned]));
+  const auditScoreChange = latestAudit && audits[1] && latestAudit.score !== null && audits[1].score !== null
+    ? latestAudit.score - audits[1].score
+    : null;
 
   return (
     <main className="workspace-shell">
@@ -209,19 +217,23 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
           <p className="workspace-kicker">AUDIT EVIDENCE</p>
           <h2>What was checked</h2>
           <div className="workspace-signals">
-            {signals.map((signal) => (
-              <div key={signal.key}>
+            {signals.map((signal) => {
+              const previousScore = previousSignalScores.get(signal.key);
+              const change = previousScore === undefined ? null : signal.earned - previousScore;
+              return <div key={signal.key}>
                 <span>{signal.label}</span>
                 <strong>{signal.earned}/{signal.weight}</strong>
                 <small>{signal.detail}</small>
-              </div>
-            ))}
+                <small>{change === null ? "No previous comparison" : change > 0 ? "Improved by " + change + " point(s)" : change < 0 ? "Decreased by " + Math.abs(change) + " point(s)" : "Unchanged since previous review"}</small>
+              </div>;
+            })}
           </div>
           <p className="workspace-disclaimer">{String(evidence.limitation || "This review uses merchant-supplied profile information only.")}</p>
         </article>
         <article className="workspace-panel">
           <p className="workspace-kicker">AUDIT HISTORY</p>
           <h2>Previous reviews</h2>
+          {auditScoreChange !== null && <p className="workspace-muted">Overall change since the previous review: {auditScoreChange > 0 ? "+" : ""}{auditScoreChange} points.</p>}
           <div className="workspace-history">
             {audits.map((audit) => (
               <div key={audit.id}><strong>{audit.score ?? 0}/100</strong><span>{formatDate(audit.auditedAt)}</span><small>{audit.summary}</small></div>
