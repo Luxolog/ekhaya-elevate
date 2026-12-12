@@ -1,4 +1,4 @@
-import { desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import Link from "next/link";
 import { getDb } from "@/db";
 import { trackingEvents, trackingSites } from "@/db/schema";
@@ -24,7 +24,7 @@ export default async function OwnerAnalyticsPage() {
       views: sql<number>`count(${trackingEvents.id})::int`,
       visitors: sql<number>`count(distinct ${trackingEvents.visitorHash})::int`,
     }).from(trackingSites)
-      .leftJoin(trackingEvents, andDateFilter())
+      .leftJoin(trackingEvents, and(eq(trackingEvents.siteId, trackingSites.id), gte(trackingEvents.occurredAt, since)))
       .groupBy(trackingSites.id)
       .orderBy(desc(sql`count(${trackingEvents.id})`)).limit(20),
     db.select({
