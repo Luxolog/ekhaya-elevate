@@ -65,3 +65,18 @@ test("website tracking script is served with an explicit consent gate", async ({
   expect(source).toContain('localStorage.getItem(consentKey) !== "granted"');
   expect(source).toContain('credentials: "omit"');
 });
+
+test("prospect report history and conversion APIs deny unauthenticated access", async ({ request }) => {
+  const prospectId = "00000000-0000-4000-8000-000000000001";
+  const reports = await request.get(`http://127.0.0.1:3000/elevate/api/owner/prospects/${prospectId}/reports`);
+  expect(reports.status()).toBe(404);
+  const createReport = await request.post(`http://127.0.0.1:3000/elevate/api/owner/prospects/${prospectId}/reports`, { data: {} });
+  expect(createReport.status()).toBe(404);
+  const convert = await request.post(`http://127.0.0.1:3000/elevate/api/owner/prospects/${prospectId}/convert`, { data: { confirm: true } });
+  expect(convert.status()).toBe(404);
+});
+
+test("owner prospect workspace is not exposed to signed-out visitors", async ({ page }) => {
+  await page.goto("owner/prospects/");
+  await expect(page).toHaveURL(/\/elevate\/login\//);
+});
