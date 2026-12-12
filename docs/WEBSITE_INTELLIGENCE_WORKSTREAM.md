@@ -59,7 +59,7 @@ Use foreign keys, indexes, unique constraints where appropriate, and tenant chec
 - [x] Verify repository, active branch, stack, existing audit model and owner/merchant boundaries.
 - [x] Create isolated workstream branch from the active milestone branch.
 - [x] Record this integration and safety plan.
-- [ ] Inspect remaining route, UI and migration details before implementation.
+- [x] Inspect existing owner, merchant, database and CI conventions before implementation.
 
 ### WI-1 — Safe scan foundation
 - Add URL normalization and SSRF-safe transport with pinned DNS.
@@ -100,3 +100,4 @@ Use foreign keys, indexes, unique constraints where appropriate, and tenant chec
 - Never fabricate ranking, traffic, impressions, conversions or competitor performance.
 - No automated outreach.
 - No production deployment or preview deployment without explicit user approval.
+\n\n## Execution log\n\n- 2026-12-12: Created isolated branch from `feat/elevate-milestones-3-5`; added scanner service, owner scan API, owner dashboard, additive migration, and URL security tests.\n- Automated execution evidence is not yet available: the GitHub Actions workflow-run lookup returned no runs for the branch commit. The commit status currently reports a Vercel `build-rate-limit` failure; no Vercel deployment was invoked by the implementation work. Treat lint, typecheck, build, browser tests and live scan tests as pending until verified.\n- The initial crawler is deliberately limited to five pages and checks basic HTML/robots/sitemap signals. It does not yet measure mobile rendering, Core Web Vitals, Google Search Console data, Google rankings, real search traffic, PDF reports, competitor comparisons, or proposal generation.\n
