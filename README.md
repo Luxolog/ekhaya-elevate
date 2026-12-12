@@ -35,3 +35,30 @@ The `milestone-1-foundation` branch contains the initial merchant identity and m
 ## Required local environment
 
 Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the dedicated development Neon database. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` for verification email delivery. Set `OWNER_EMAIL` before enabling owner administration. Never commit `.env.local`.
+
+## Owner access setup
+
+Owner access is deliberately not granted through public registration. After registering and verifying the designated Ekhaya owner email on the development environment:
+
+1. Set `OWNER_EMAIL` to that exact verified email in the development environment.
+2. In the Neon **milestone-1-dev** SQL editor, run the following statement with the designated email substituted:
+
+```sql
+UPDATE users
+SET is_owner = true, updated_at = now()
+WHERE email_normalized = lower('YOUR_VERIFIED_OWNER_EMAIL')
+  AND email_verified_at IS NOT NULL;
+```
+
+3. Confirm exactly one row was updated. The owner route requires both this database flag and the matching `OWNER_EMAIL` environment setting.
+
+Never run this bootstrap statement on the default/production branch as part of Milestone 1 development. The owner dashboard is read-only at this stage.
+
+## Authentication protections
+
+- Passwords are hashed with bcrypt.
+- Session, verification and reset tokens are random opaque values; only SHA-256 hashes are stored.
+- Verification and reset tokens expire and are consumed once.
+- Persistent rate limits are stored in PostgreSQL so throttling is shared across serverless instances.
+- Registration, sign-in and password reset validate same-origin requests.
+- Sessions use HTTP-only, SameSite=Lax cookies scoped to `/elevate/`.
