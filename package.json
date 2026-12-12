@@ -13,7 +13,8 @@
     "db:studio": "drizzle-kit studio",
     "test:e2e": "playwright test",
     "test:security": "node --experimental-strip-types --test tests/website-audit-security.test.mjs",
-    "test:prospects": "node --experimental-strip-types --test tests/prospect-pipeline.test.mjs"
+    "test:prospects": "node --experimental-strip-types --test tests/prospect-pipeline.test.mjs",
+    "test:workflows": "node --experimental-strip-types --test tests/prospect-workflows.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
