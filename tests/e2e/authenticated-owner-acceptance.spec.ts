@@ -7,15 +7,15 @@ test.describe("authenticated owner acceptance", () => {
   test.skip(!email || !password, "Dedicated isolated test-owner credentials are not configured.");
 
   test("owner can sign in and open prospect management", async ({ page }) => {
-    await page.goto("/login/");
+    await page.goto("login/");
     await page.getByLabel("Email address").fill(email!);
     await page.getByLabel("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/dashboard\//);
-    await page.goto("/owner/prospects/");
+    await page.goto("owner/prospects/");
     await expect(page.getByRole("heading", { name: "Prospect Management" })).toBeVisible();
     const response = await page.evaluate(async () => {
-      const result = await fetch("/elevate/api/owner/prospects/", { credentials: "same-origin" });
+      const result = await fetch("api/owner/prospects/", { credentials: "same-origin" });
       return { status: result.status, body: await result.json() };
     });
     expect(response.status).toBe(200);
