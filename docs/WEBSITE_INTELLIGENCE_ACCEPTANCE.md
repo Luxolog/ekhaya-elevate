@@ -19,16 +19,19 @@ Website Intelligence is an integrated public-site assessment and prospecting cap
 - Show mobile and desktop metrics separately, with source and measurement timestamp.
 - Do not label server response time as Core Web Vitals.
 
-## WI-3 — Search and competitor intelligence
-- Search Console data is available only after the site owner authorizes the connection and grants the relevant scopes.
-- Competitor comparisons use public evidence and clearly identify the comparison date and limits.
-- Never invent search impressions, clicks, ranking positions or competitor traffic.
+## WI-4 — Search and competitor intelligence
+- Owner selects an existing prospect and compares its public website with one to three manually supplied competitor websites.
+- Apply the same bounded public website scanner and safety controls to each site.
+- Persist an owner-scoped, dated comparison snapshot with each site's score, HTTP status, pages inspected and observed findings.
+- Show unavailable competitor scans as unavailable; do not silently discard or fabricate results.
+- Search Console data is excluded unless the site owner separately authorizes a verified connection and grants the relevant scopes.
+- Never invent search impressions, clicks, ranking positions, competitor traffic, revenue or conversion rates.
 
-## WI-4 — Prospect acquisition
+## WI-5 — Prospect acquisition
 - Owner can record a prospect name, public website and pipeline status, associate an audit and capture proposed services, notes and next action.
 - Keep prospect records owner-only unless a deliberate merchant handoff is implemented.
 
-## WI-5 — Reports and conversion
+## WI-6 — Reports and conversion
 - Generate branded reports from persisted audit evidence and authorized metrics.
 - Preserve historical snapshots; subsequent scans create new records.
 - Reports distinguish measured, observed, unavailable and inferred data.
@@ -77,3 +80,15 @@ An image with an explicitly present empty `alt=""` attribute is treated as inten
 - Generating a new report creates a new version; older report snapshots remain unchanged.
 - Automated tests verify that report snapshots deep-copy performance, audit, prospect and service evidence.
 - No live traffic, revenue, ranking or conversion claims are added without authorized data sources.
+
+
+## WI-4 — Public competitor comparison implementation
+- Owner-only workspace at `/owner/competitor-intelligence/`, linked from the owner dashboard and Website Intelligence workspace.
+- Select an existing prospect and enter one to three competitor URLs. The prospect must have a public website URL.
+- Each comparison scans the prospect and competitors independently using the same WI-1 public website scanner, with up to five same-origin pages per site.
+- Competitor results are persisted as immutable, owner-scoped snapshots in `competitor_intelligence_reports`; history can be reopened.
+- Two comparison runs per owner per day; up to three competitors per run.
+- Competitor failures are retained as unavailable outcomes with an error explanation; a partial comparison remains useful and explicitly labelled.
+- Scores are Ekhaya rule-based public website health scores, not search rankings or market performance metrics.
+- Search Console OAuth/verified site-owner connection is not implemented in this milestone; no Search Console metrics are displayed.
+- Migration `0010_competitor_intelligence` is registered in the Drizzle journal. It still requires development-database application and verification before the feature is considered runtime-ready.
