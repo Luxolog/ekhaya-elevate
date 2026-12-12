@@ -34,7 +34,7 @@ The `milestone-1-foundation` branch contains the initial merchant identity and m
 
 ## Required local environment
 
-Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the dedicated development Neon database. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` for verification email delivery. Set `OWNER_EMAIL` before enabling owner administration. Never commit `.env.local`.
+Set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to the dedicated development Neon database. Use the existing Ekhaya mailbox settings: `SMTP_HOST=mail.ekhayatech.co.za`, `SMTP_PORT=465`, `SMTP_USER=hello@ekhayatech.co.za`, and `SMTP_FROM=Ekhaya Technologies <hello@ekhayatech.co.za>`. SMTP uses SSL/TLS on port 465. Set `SMTP_PASSWORD` to the existing mailbox password through the development environment's secret manager; do not commit it or paste it into chat. Set `OWNER_EMAIL` before enabling owner administration. Never commit `.env.local`.
 
 ## Owner access setup
 
