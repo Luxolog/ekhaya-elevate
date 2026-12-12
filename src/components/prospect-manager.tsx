@@ -1,6 +1,6 @@
 "use client";
 import { useEffect,useState } from "react";
-type Prospect={id:string;name:string;websiteUrl:string|null;email:string|null;phone:string|null;whatsapp:string|null;contactPerson:string|null;industry:string|null;location:string|null;leadSource:string|null;notes:string|null;stage:string;estimatedValue:string|null;nextFollowUpAt:string|null;updatedAt:string;convertedBusinessId:string|null};
+type Prospect={id:string;name:string;websiteUrl:string|null;email:string|null;phone:string|null;whatsapp:string|null;contactPerson:string|null;industry:string|null;location:string|null;leadSource:string|null;notes:string|null;stage:string;estimatedValue:string|null;nextFollowUpAt:string|null;updatedAt:string;convertedBusinessId:string|null;createdAt:string};
 type Audit={id:string;prospectName:string|null;websiteUrl:string;score:number;createdAt:string};
 type Activity={id:string;activityType:string;title:string;body:string|null;createdAt:string;dueAt:string|null;completedAt:string|null};
 type Service={id:string;serviceName:string;description:string|null;proposedPrice:string|null;status:string};
@@ -39,7 +39,7 @@ export default function ProspectManager(){
   if(sortBy==="value")return Number(b.estimatedValue||0)-Number(a.estimatedValue||0);
   if(sortBy==="followup")return (a.nextFollowUpAt?new Date(a.nextFollowUpAt).getTime():Infinity)-(b.nextFollowUpAt?new Date(b.nextFollowUpAt).getTime():Infinity);
   if(sortBy==="stage")return a.stage.localeCompare(b.stage);
-  if(sortBy==="created")return new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime();
+  if(sortBy==="created")return new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime();
   return new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime();
  });
  async function create(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/elevate/api/owner/prospects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,websiteUrl:websiteUrl||null,industry:industry||null,location:location||null,auditId:auditId||null,leadSource:auditId?"website_audit":"manual"})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not create prospect.");setName("");setWebsiteUrl("");setIndustry("");setLocation("");setAuditId("");await refresh();await open(d.prospect.id)}catch(e){setError(e instanceof Error?e.message:"Could not create prospect.")}finally{setBusy(false)}}
