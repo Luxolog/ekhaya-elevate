@@ -103,7 +103,7 @@ async function runStrategy(websiteUrl: string, strategy: "mobile" | "desktop"): 
     fieldDataAvailable: !!fieldMetrics,
     fieldDataLevel,
     opportunities: opportunities(lighthouse.audits),
-    reportUrl: data.id || lighthouse.finalDisplayedUrl || null,
+    reportUrl: "https://pagespeed.web.dev/analysis?url=" + encodeURIComponent(websiteUrl),
     fetchTime: lighthouse.fetchTime || null,
   };
 }
