@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { desc } from "drizzle-orm";
 import { requireOwner } from "@/lib/owner";
 import { getDb } from "@/db";
 import { websiteProspects, websiteScans } from "@/db/schema";
