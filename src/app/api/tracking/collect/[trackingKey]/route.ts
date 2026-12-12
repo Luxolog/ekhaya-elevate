@@ -98,7 +98,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ tr
   await getDb().insert(trackingEvents).values({
     siteId: site.id,
     eventType: "page_view",
-    pageUrl: page.origin + page.pathname + page.search.slice(0, 500),
+    pageUrl: page.origin + page.pathname,
     pagePath: page.pathname.slice(0, 2048),
     pageTitle: value.pageTitle || null,
     referrerHost,
