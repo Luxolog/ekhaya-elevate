@@ -1,3 +1,6 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import { isBlockedAddress } from "@/lib/website-audit";
 export type PerformanceMetric = { value: number | null; displayValue: string | null; category: "good" | "needs-improvement" | "poor" | "unavailable"; source: "field" | "lab" };
 export type DevicePerformance = {
   strategy: "mobile" | "desktop";
@@ -109,8 +112,15 @@ async function runStrategy(websiteUrl: string, strategy: "mobile" | "desktop"): 
 }
 export async function auditWebsitePerformance(websiteUrl: string): Promise<WebsitePerformanceResult> {
   const normalized = new URL(websiteUrl);
-  if (!["http:", "https:"].includes(normalized.protocol) || normalized.username || normalized.password) {
+  if (!["http:", "https:"].includes(normalized.protocol) || normalized.username || normalized.password ||
+      (normalized.port && !["80", "443"].includes(normalized.port))) {
     throw new Error("Enter a valid public website URL.");
+  }
+  const resolved = isIP(normalized.hostname)
+    ? [{ address: normalized.hostname }]
+    : await lookup(normalized.hostname, { all: true, verbatim: true });
+  if (!resolved.length || resolved.some((record) => isBlockedAddress(record.address))) {
+    throw new Error("The website now resolves to a private or reserved network address and cannot be sent to the performance provider.");
   }
   const [mobile, desktop] = await Promise.all([
     runStrategy(normalized.toString(), "mobile"),
