@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { activityLogs, businesses, businessMemberships, businessProfiles, subscriptions } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
 const schema = z.object({
@@ -26,9 +27,7 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Please sign in to continue." }, { status: 401 });
-  if (request.headers.get("origin") && new URL(request.headers.get("origin")!).host !== request.nextUrl.host) {
-    return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
-  }
+  if (!(await sameOrigin(request))) return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
   try {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Check the business details and try again." }, { status: 400 });
