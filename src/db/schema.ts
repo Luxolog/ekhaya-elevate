@@ -252,3 +252,42 @@ export const authRateLimits = pgTable("auth_rate_limits", {
   attempts: integer("attempts").default(1).notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("auth_rate_limits_window_idx").on(table.windowStartedAt)]);
+
+
+/** Privacy-conscious first-party and prospect website analytics. */
+export const trackingSites = pgTable("tracking_sites", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  businessId: uuid("business_id").references(() => businesses.id, { onDelete: "cascade" }),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 180 }).notNull(),
+  domain: varchar("domain", { length: 253 }).notNull(),
+  publicKey: varchar("public_key", { length: 64 }).notNull(),
+  status: varchar("status", { length: 20 }).default("active").notNull(),
+  createdAt: timestamps.createdAt,
+  updatedAt: timestamps.updatedAt,
+}, (table) => [
+  uniqueIndex("tracking_sites_public_key_uidx").on(table.publicKey),
+  index("tracking_sites_owner_created_idx").on(table.ownerUserId, table.createdAt),
+  index("tracking_sites_business_idx").on(table.businessId),
+]);
+
+export const trackingEvents = pgTable("tracking_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  siteId: uuid("site_id").notNull().references(() => trackingSites.id, { onDelete: "cascade" }),
+  eventType: varchar("event_type", { length: 30 }).default("page_view").notNull(),
+  pageUrl: text("page_url").notNull(),
+  pagePath: text("page_path").notNull(),
+  pageTitle: varchar("page_title", { length: 250 }),
+  referrerHost: varchar("referrer_host", { length: 253 }),
+  utmSource: varchar("utm_source", { length: 120 }),
+  utmMedium: varchar("utm_medium", { length: 120 }),
+  utmCampaign: varchar("utm_campaign", { length: 120 }),
+  visitorHash: varchar("visitor_hash", { length: 64 }).notNull(),
+  sessionHash: varchar("session_hash", { length: 64 }).notNull(),
+  deviceType: varchar("device_type", { length: 20 }).notNull(),
+  browserFamily: varchar("browser_family", { length: 40 }),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("tracking_events_site_time_idx").on(table.siteId, table.occurredAt),
+  index("tracking_events_site_session_idx").on(table.siteId, table.sessionHash),
+]);
