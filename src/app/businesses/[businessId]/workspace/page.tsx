@@ -17,6 +17,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getBusinessSubscriptionAccess } from "@/lib/subscription";
 import { runVisibilityAuditAction, updateRecommendationAction } from "./actions";
 import ContentStudio from "./content-studio";
+import TrackingSitesManager from "@/components/tracking-sites-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -205,6 +206,8 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
             ))}
           </div> : <p className="workspace-muted">No outstanding recommendations from the latest review. Run another review after updating your profile.</p>}
       </section>
+
+      <TrackingSitesManager businessId={businessId} />
 
       <ContentStudio businessId={businessId} initialDrafts={drafts.map((draft) => ({
         ...draft,
