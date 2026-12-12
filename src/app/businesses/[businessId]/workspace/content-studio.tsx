@@ -75,6 +75,7 @@ export default function ContentStudio({ businessId, initialDrafts }: { businessI
           <select value={contentType} onChange={(event) => setContentType(event.target.value)}>
             <option value="social_post">Social media post</option>
             <option value="business_description">Business description</option>
+            <option value="positioning_statement">Brand positioning statement</option>
             <option value="social_bio">Social media bio</option>
             <option value="seo_title">SEO page title</option>
             <option value="seo_description">SEO description</option>

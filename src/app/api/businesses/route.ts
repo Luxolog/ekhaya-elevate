@@ -7,6 +7,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
+const httpUrl = z.string().trim().url().refine((value) => {
+  const protocol = new URL(value).protocol;
+  return protocol === "http:" || protocol === "https:";
+}, "Use a valid HTTP or HTTPS URL.");
 const schema = z.object({
   name: z.string().trim().min(2).max(180),
   category: z.string().trim().min(2).max(120),
@@ -18,7 +22,7 @@ const schema = z.object({
   seoDescription: z.string().trim().max(170).optional().default(""),
   services: z.array(z.string().trim().min(1).max(120)).max(30).optional().default([]),
   keywords: z.array(z.string().trim().min(1).max(100)).max(30).optional().default([]),
-  websiteUrl: z.union([z.url(), z.literal("")]).optional().default(""),
+  websiteUrl: z.union([httpUrl, z.literal("")]).optional().default(""),
   email: z.union([z.email(), z.literal("")]).optional().default(""),
   phone: z.string().max(40).optional().default(""),
   whatsapp: z.string().max(40).optional().default(""),
@@ -27,7 +31,7 @@ const schema = z.object({
   city: z.string().max(100).optional().default(""),
   address: z.string().max(500).optional().default(""),
   hasGoogleBusinessProfile: z.boolean().nullable().optional().default(null),
-  socialLinks: z.record(z.string(), z.string()).optional().default({}),
+  socialLinks: z.record(z.string(), z.union([httpUrl, z.literal("")])).optional().default({}),
 });
 
 export async function POST(request: NextRequest) {

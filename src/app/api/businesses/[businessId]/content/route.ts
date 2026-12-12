@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const schema = z.object({
-  contentType: z.enum(["social_post", "business_description", "social_bio", "seo_title", "seo_description", "promotion"]),
+  contentType: z.enum(["social_post", "business_description", "positioning_statement", "social_bio", "seo_title", "seo_description", "promotion"]),
   channel: z.enum(["website", "instagram", "facebook", "whatsapp", "google_business_profile"]),
   brief: z.string().trim().min(10).max(1200),
 });
@@ -19,6 +19,7 @@ const schema = z.object({
 const labels: Record<string, string> = {
   social_post: "Social media post",
   business_description: "Business description",
+  positioning_statement: "Brand positioning statement",
   social_bio: "Social media bio",
   seo_title: "SEO page title",
   seo_description: "SEO description",

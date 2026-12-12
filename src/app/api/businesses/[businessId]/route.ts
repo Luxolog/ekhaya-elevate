@@ -7,6 +7,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
+const httpUrl = z.string().trim().url().refine((value) => {
+  const protocol = new URL(value).protocol;
+  return protocol === "http:" || protocol === "https:";
+}, "Use a valid HTTP or HTTPS URL.");
 const schema = z.object({
   name: z.string().trim().min(2).max(180).optional(),
   category: z.string().trim().min(2).max(120).optional(),
@@ -18,7 +22,7 @@ const schema = z.object({
   seoDescription: z.string().trim().max(170).optional(),
   services: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
   keywords: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
-  websiteUrl: z.union([z.url(), z.literal("")]).optional(),
+  websiteUrl: z.union([httpUrl, z.literal("")]).optional(),
   email: z.union([z.email(), z.literal("")]).optional(),
   phone: z.string().max(40).optional(),
   whatsapp: z.string().max(40).optional(),
@@ -26,7 +30,7 @@ const schema = z.object({
   city: z.string().max(100).optional(),
   address: z.string().max(500).optional(),
   hasGoogleBusinessProfile: z.boolean().nullable().optional(),
-  socialLinks: z.record(z.string(), z.string()).optional(),
+  socialLinks: z.record(z.string(), z.union([httpUrl, z.literal("")])).optional(),
 }).refine((value) => Object.keys(value).length > 0, "Provide at least one field to update.");
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ businessId: string }> }) {

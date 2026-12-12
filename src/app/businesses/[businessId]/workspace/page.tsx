@@ -39,8 +39,11 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
     description: businessProfiles.longDescription,
     services: businessProfiles.services,
     keywords: businessProfiles.keywords,
+    positioningStatement: businessProfiles.positioningStatement,
+    socialBio: businessProfiles.socialBio,
     seoTitle: businessProfiles.seoTitle,
     seoDescription: businessProfiles.seoDescription,
+    metadata: businesses.metadata,
     completenessScore: businessProfiles.completenessScore,
     subscriptionStatus: subscriptions.status,
     trialEndsAt: subscriptions.trialEndsAt,
@@ -59,6 +62,10 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
     .orderBy(desc(visibilityAudits.auditedAt))
     .limit(5);
   const latestAudit = audits[0];
+  const metadata = (business.metadata || {}) as Record<string, unknown>;
+  const socialLinks = metadata.socialLinks && typeof metadata.socialLinks === "object"
+    ? metadata.socialLinks as Record<string, string>
+    : {};
   const recommendations = latestAudit
     ? await getDb().select().from(auditRecommendations)
       .where(eq(auditRecommendations.auditId, latestAudit.id))
@@ -122,6 +129,9 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
             <div><dt>Phone / WhatsApp</dt><dd>{[business.phone, business.whatsapp].filter(Boolean).join(" · ") || "Not added"}</dd></div>
             <div><dt>Services or products</dt><dd>{(business.services || []).length ? business.services.join(", ") : "Not added"}</dd></div>
             <div><dt>Search keywords</dt><dd>{(business.keywords || []).length ? business.keywords.join(", ") : "Not added"}</dd></div>
+            <div><dt>Brand positioning</dt><dd>{business.positioningStatement || "Not added"}</dd></div>
+            <div><dt>Social bio</dt><dd>{business.socialBio || "Not added"}</dd></div>
+            <div><dt>Social profiles</dt><dd>{Object.entries(socialLinks).filter((entry) => entry[1]).map((entry) => entry[0]).join(", ") || "Not added"}</dd></div>
             <div><dt>SEO title</dt><dd>{business.seoTitle || "Not added"}</dd></div>
             <div><dt>SEO description</dt><dd>{business.seoDescription || "Not added"}</dd></div>
           </dl>

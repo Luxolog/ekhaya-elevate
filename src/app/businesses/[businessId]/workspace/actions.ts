@@ -149,9 +149,20 @@ export async function updateRecommendationAction(formData: FormData) {
     .limit(1);
   if (!membership.length) return;
 
-  await getDb().update(auditRecommendations)
+  const updated = await getDb().update(auditRecommendations)
     .set({ status, updatedAt: new Date() })
-    .where(and(eq(auditRecommendations.id, recommendationId), eq(auditRecommendations.businessId, businessId)));
+    .where(and(eq(auditRecommendations.id, recommendationId), eq(auditRecommendations.businessId, businessId)))
+    .returning({ id: auditRecommendations.id });
+  if (updated.length) {
+    await getDb().insert(activityLogs).values({
+      businessId,
+      actorId: user.id,
+      action: "visibility.recommendation_status_updated",
+      entityType: "audit_recommendation",
+      entityId: recommendationId,
+      details: { status },
+    });
+  }
 
   revalidatePath("/businesses/" + businessId + "/workspace/");
 }
