@@ -55,3 +55,13 @@ test("registration can resend verification after SMTP delivery failure", async (
   await page.getByRole("button", { name: /Resend verification email/i }).click();
   await expect(page.getByText(/a new verification link has been sent/i)).toBeVisible();
 });
+
+test("website tracking script is served with an explicit consent gate", async ({ request }) => {
+  const response = await request.get("http://127.0.0.1:3000/elevate/track.js");
+  expect(response.ok()).toBeTruthy();
+  expect(response.headers()["content-type"]).toContain("application/javascript");
+  const source = await response.text();
+  expect(source).toContain("EkhayaAnalyticsConsent");
+  expect(source).toContain('localStorage.getItem(consentKey) !== "granted"');
+  expect(source).toContain('credentials: "omit"');
+});
