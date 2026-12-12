@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowUpRight,
   BarChart3,
@@ -36,8 +37,7 @@ export default function Home() {
     <main className="site-shell">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="Ekhaya Elevate home">
-          <span className="brand-mark"><Sparkles size={19} /></span>
-          <span>ekhaya<span className="brand-light">elevate</span></span>
+          <Image className="brand-logo" src="/ekhaya-elevate-logo.svg" alt="Ekhaya Elevate" width={230} height={65} priority />
         </Link>
         <nav className="nav-links" aria-label="Main navigation">
           <a href="#platform">Platform</a>
@@ -101,7 +101,7 @@ export default function Home() {
 
       <section className="closing-cta" id="get-started"><div className="closing-icon"><Sparkles size={22} /></div><div><div className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h2>Give your business the visibility it deserves.</h2><p>Build a stronger digital presence, one clear action at a time.</p></div><a className="button button-dark" href="mailto:hello@ekhayatech.co.za?subject=Ekhaya%20Elevate%20early%20access">Request early access <ArrowUpRight size={16} /></a></section>
 
-      <footer className="footer"><Link className="brand footer-brand" href="/"><span className="brand-mark"><Sparkles size={16} /></span><span>ekhaya<span className="brand-light">elevate</span></span></Link><span>Part of Ekhaya Technologies</span><span>© {new Date().getFullYear()} Ekhaya Technologies</span></footer>
+      <footer className="footer"><Link className="brand footer-brand" href="/"><Image className="brand-logo footer-logo" src="/ekhaya-elevate-logo.svg" alt="Ekhaya Elevate" width={180} height={51} /></Link><span>Part of Ekhaya Technologies</span><span>© {new Date().getFullYear()} Ekhaya Technologies</span></footer>
     </main>
   );
 }
