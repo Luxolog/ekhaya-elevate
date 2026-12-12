@@ -161,20 +161,19 @@ function decode(value: string) {
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)));
 }
 function readAttribute(tag: string, attribute: string): string | null {
-  const match = tag.match(new RegExp("\\\\b" + attribute + "\\\\s*=\\\\s*([\"']) ([\\\\s\\\\S]*?)\\\\1".replace("] [", "]["), "i"));
+  const match = tag.match(new RegExp("\\b" + attribute + "\\s*=\\s*([\"'])(.*?)\\1", "i"));
   return match?.[2] ?? null;
 }
 export function countImagesMissingAlt(html: string): number {
-  const tags = html.match(/<img\\b[^>]*>/gi) || [];
-  return tags.filter((tag) => !/\\balt\\s*=\\s*(["'])[\\s\\S]*?\\1/i.test(tag)).length;
+  const tags = html.match(/<img\b[^>]*>/gi) || [];
+  return tags.filter((tag) => readAttribute(tag, "alt") === null).length;
 }
 function meta(html: string, key: string, attribute: "name" | "property" = "name") {
   const tags = html.match(/<meta\b[^>]*>/gi) || [];
   for (const tag of tags) {
-    const attr = tag.match(new RegExp("\\\\b" + attribute + "\\\\s*=\\\\s*([\"'])(.*?)\\\\1", "i"));
-    if (attr?.[2]?.toLowerCase() === key.toLowerCase()) {
-      const content = tag.match(/\\bcontent\\s*=\\s*(["'])(.*?)\\1/i);
-      return content ? decode(content[2].trim()) : null;
+    if (readAttribute(tag, attribute)?.toLowerCase() === key.toLowerCase()) {
+      const content = readAttribute(tag, "content");
+      return content === null ? null : decode(content.trim());
     }
   }
   return null;
