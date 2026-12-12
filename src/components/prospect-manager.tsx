@@ -1,6 +1,6 @@
 "use client";
 import { useEffect,useState } from "react";
-type Prospect={id:string;name:string;websiteUrl:string|null;email:string|null;phone:string|null;industry:string|null;location:string|null;stage:string;estimatedValue:string|null;nextFollowUpAt:string|null;updatedAt:string};
+type Prospect={id:string;name:string;websiteUrl:string|null;email:string|null;phone:string|null;whatsapp:string|null;contactPerson:string|null;industry:string|null;location:string|null;leadSource:string|null;notes:string|null;stage:string;estimatedValue:string|null;nextFollowUpAt:string|null;updatedAt:string};
 type Audit={id:string;prospectName:string|null;websiteUrl:string;score:number;createdAt:string};
 type Activity={id:string;activityType:string;title:string;body:string|null;createdAt:string;dueAt:string|null};
 type Service={id:string;serviceName:string;description:string|null;proposedPrice:string|null;status:string};
