@@ -20,17 +20,31 @@ export default function WebsiteIntelligenceManager() {
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [prospectName, setProspectName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState("");
   const [error, setError] = useState("");
   const [audits, setAudits] = useState<Audit[]>([]);
   const [selected, setSelected] = useState<Detail | null>(null);
 
   async function refresh() {
     const response = await fetch("/elevate/api/owner/website-audits", { cache: "no-store" });
-    if (!response.ok) return;
+    if (!response.ok) throw new Error("Audit history could not be loaded.");
     const data = await response.json();
     setAudits(data.audits || []);
   }
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh().catch((cause) => setError(cause instanceof Error ? cause.message : "Audit history could not be loaded.")); }, []);
+
+  async function openAudit(id: string) {
+    setHistoryLoading(id);
+    setError("");
+    try {
+      const response = await fetch("/elevate/api/owner/website-audits?id=" + encodeURIComponent(id), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Saved audit could not be opened.");
+      setSelected({ id: data.audit.id, ...data.audit.result });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Saved audit could not be opened.");
+    } finally { setHistoryLoading(""); }
+  }
 
   async function runAudit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,8 +57,7 @@ export default function WebsiteIntelligenceManager() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The website audit could not be completed.");
       setSelected(data.audit);
-      setWebsiteUrl("");
-      setProspectName("");
+      setWebsiteUrl(""); setProspectName("");
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The website audit could not be completed.");
@@ -55,7 +68,7 @@ export default function WebsiteIntelligenceManager() {
     <section className="workspace-panel">
       <p className="workspace-kicker">PUBLIC WEBSITE ASSESSMENT</p>
       <h2>Audit a prospect website</h2>
-      <p className="workspace-muted">Enter a public website to inspect its homepage health, SEO foundations, accessibility signals, indexability and security headers. This does not measure private visitor traffic.</p>
+      <p className="workspace-muted">Enter a public website to inspect up to five same-origin pages for website health, SEO foundations, accessibility signals, indexability and security headers. This does not measure private visitor traffic.</p>
       <form onSubmit={runAudit} className="website-audit-form">
         <label>Website URL<input type="url" required value={websiteUrl} onChange={e=>setWebsiteUrl(e.target.value)} placeholder="https://example.co.za" /></label>
         <label>Prospect or business name (optional)<input value={prospectName} maxLength={180} onChange={e=>setProspectName(e.target.value)} placeholder="Business name" /></label>
@@ -65,24 +78,24 @@ export default function WebsiteIntelligenceManager() {
       <p className="workspace-muted">Safety limits: public addresses only, redirects revalidated, 8-second request timeout, 1 MB response cap, maximum 3 redirects and 5 scans per hour.</p>
     </section>
     {selected ? <section className="workspace-panel">
-      <div className="workspace-score"><span>WEBSITE HEALTH SCORE</span><strong>{selected.score}/100</strong><small>Evidence-based homepage assessment</small></div>
+      <div className="workspace-score"><span>WEBSITE HEALTH SCORE</span><strong>{selected.score}/100</strong><small>Evidence-based website assessment</small></div>
       <h2>{selected.finalUrl}</h2>
       <p>{selected.title || "No page title detected"}</p>
       <p className="workspace-muted">{selected.description || "No meta description detected"}</p>
       <div className="workspace-summary-grid">
         <article><strong>HTTP {selected.httpStatus}</strong><span>Response status</span></article>
-        <article><strong>{selected.responseTimeMs} ms</strong><span>Server response duration (not Core Web Vitals)</span></article>
-        <article><strong>{selected.internalLinks}</strong><span>Internal links</span></article>
-        <article><strong>{selected.externalLinks}</strong><span>External links</span></article>
-        <article><strong>{selected.imagesMissingAlt}/{selected.imageCount}</strong><span>Images missing alt</span></article>
+        <article><strong>{selected.responseTimeMs} ms</strong><span>Total audit duration (not Core Web Vitals)</span></article>
+        <article><strong>{selected.internalLinks}</strong><span>Homepage internal links</span></article>
+        <article><strong>{selected.externalLinks}</strong><span>Homepage external links</span></article>
+        <article><strong>{selected.imagesMissingAlt}/{selected.imageCount}</strong><span>Homepage images without alt attribute</span></article>
         <article><strong>{selected.robotsTxt} / {selected.sitemap}</strong><span>Robots / sitemap</span></article>
       </div>
       <h3>Pages inspected ({selected.pagesScanned}/5)</h3>
-      <p className="workspace-muted">Only same-origin HTML pages are included. Each page is fetched with the public-address and redirect safety checks.</p>
+      <p className="workspace-muted">Only same-origin HTML pages are included. Each page is fetched with public-address and redirect safety checks.</p>
       {selected.pages?.map((page,i)=><article className="tracking-site-card" key={page.url}>
         <div><strong>{i + 1}. {page.title || "Untitled page"}</strong><span>HTTP {page.status}</span></div>
         <p>{page.url}</p>
-        <p className="workspace-muted">{page.h1Count} H1 · {page.h2Count} H2 · {page.imageCount} images ({page.imagesMissingAlt} missing alt) · {page.internalLinks} internal links · {page.externalLinks} external links</p>
+        <p className="workspace-muted">{page.h1Count} H1 · {page.h2Count} H2 · {page.imageCount} images ({page.imagesMissingAlt} without alt attribute) · {page.internalLinks} internal links · {page.externalLinks} external links</p>
       </article>)}
       <h3>Prioritised findings</h3>
       {selected.findings.length ? selected.findings.map((finding,i)=><article className="tracking-site-card" key={i}>
@@ -94,6 +107,9 @@ export default function WebsiteIntelligenceManager() {
       {audits.length ? audits.map(audit=><article className="tracking-site-card" key={audit.id}>
         <div><strong>{audit.prospectName || audit.websiteUrl}</strong><span>{audit.websiteUrl}</span></div>
         <p><strong>{audit.score}/100</strong> · HTTP {audit.httpStatus ?? "—"} · {audit.responseTimeMs ?? "—"} ms · {new Date(audit.createdAt).toLocaleString("en-ZA")}</p>
+        <button type="button" className="auth-button" disabled={historyLoading === audit.id} onClick={() => void openAudit(audit.id)}>
+          {historyLoading === audit.id ? "Loading saved audit…" : "View saved findings"}
+        </button>
       </article>) : <p className="workspace-muted">No website audits have been saved yet.</p>}
     </section>
   </div>;
