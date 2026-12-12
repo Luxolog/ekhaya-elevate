@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/elevate-milestones-3-5
+      - feat/website-intelligence-audit-engine
   pull_request:
     branches:
       - main
