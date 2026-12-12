@@ -92,6 +92,7 @@ async function runStrategy(websiteUrl: string, strategy: "mobile" | "desktop"): 
   const field = data.loadingExperience?.metrics;
   const originField = data.originLoadingExperience?.metrics;
   const fieldMetrics = field || originField;
+  const fieldDataLevel: DevicePerformance["fieldDataLevel"] = field ? "page" : originField ? "origin" : "unavailable";
   return {
     strategy,
     performanceScore: typeof lighthouse.categories?.performance?.score === "number" ? Math.round(lighthouse.categories.performance.score * 100) : null,
