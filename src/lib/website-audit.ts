@@ -175,7 +175,7 @@ function countMatches(value: string, expression: RegExp) { return (value.match(e
 
 export function sameOriginPageCandidates(html: string, baseUrl: string, limit = 4): string[] {
   const base = new URL(baseUrl);
-  const links = (html.match(/<a\\b[^>]*href=["'][^"']+["'][^>]*>/gi) || [])
+  const links = (html.match(/<a\b[^>]*href=["'][^"']+["'][^>]*>/gi) || [])
     .map((tag) => tag.match(/href=["']([^"']+)["']/i)?.[1]).filter((v): v is string => !!v);
   const candidates = new Set<string>();
   for (const href of links) {
