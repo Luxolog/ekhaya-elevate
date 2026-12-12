@@ -38,7 +38,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ b
     if (!membership.length) return NextResponse.json({ error: "Business not found." }, { status: 404 });
     const value = parsed.data;
     await getDb().transaction(async (tx) => {
-      const businessUpdate: Record<string, unknown> = {};
+      const businessUpdate: Partial<typeof businesses.$inferInsert> = {};
       if (value.name !== undefined) businessUpdate.name = value.name;
       if (value.industry !== undefined) businessUpdate.industry = value.industry;
       if (value.websiteUrl !== undefined) businessUpdate.websiteUrl = value.websiteUrl || null;
@@ -54,7 +54,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ b
         businessUpdate.updatedAt = new Date();
         await tx.update(businesses).set(businessUpdate).where(eq(businesses.id, businessId));
       }
-      const profileUpdate: Record<string, unknown> = {};
+      const profileUpdate: Partial<typeof businessProfiles.$inferInsert> = {};
       if (value.category !== undefined) profileUpdate.primaryCategory = value.category;
       if (value.description !== undefined) {
         profileUpdate.shortDescription = value.description.slice(0, 500);
