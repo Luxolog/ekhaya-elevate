@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { compare } from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { createSession, SESSION_COOKIE } from "@/lib/auth";
 
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Enter your email address and password." }, { status: 400 });
     const emailNormalized = parsed.data.email.trim().toLowerCase();
-    const rows = await db.select().from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
+    const rows = await getDb().select().from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
     const user = rows[0];
     if (!user || !(await compare(parsed.data.password, user.passwordHash))) {
       return NextResponse.json({ error: "Email or password is incorrect." }, { status: 401 });
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
       path: "/elevate/", expires: session.expiresAt,
     });
-    await db.update(users).set({ lastLoginAt: new Date(), updatedAt: new Date() }).where(eq(users.id, user.id));
+    await getDb().update(users).set({ lastLoginAt: new Date(), updatedAt: new Date() }).where(eq(users.id, user.id));
     return response;
   } catch (error) {
     console.error("Merchant login failed", error);
