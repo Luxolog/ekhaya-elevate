@@ -51,6 +51,7 @@ The supported stages are New Lead, Researching, Audit Completed, Report Sent, Co
 - `0007_prospect_pipeline.sql` adds the prospect pipeline.
 - `0008_website_performance.sql` adds persisted PageSpeed audit snapshots.
 - `0009_prospect_report_history.sql` adds immutable prospect report history and its update-prevention trigger.
+- `0010_competitor_intelligence.sql` adds competitor intelligence snapshots.
 - Migrations have not been applied to production. Run them only in an approved safe/test environment before release.
 
 ## Verification status and remaining boundaries
@@ -58,6 +59,15 @@ The supported stages are New Lead, Researching, Audit Completed, Report Sent, Co
 - The pure workflow test file is included in the quality workflow.
 - Browser smoke tests include signed-out access checks for the prospect workspace, report history and conversion APIs.
 - Full authenticated API/database integration tests and authenticated owner browser journeys still require a configured test database and test owner account.
-- CI for the latest code changes must complete successfully before milestone sign-off.
+- The latest quality and browser smoke workflows for commit `38503e51faca85bc56608b68c3a6f6518e361e7c` completed successfully. These runs do not constitute authenticated API/database acceptance.
+- A Neon isolated branch named `elevate-m35-auth-acceptance-test` was created from `milestone-1-dev`. The branch has the core application tables plus prospect, saved-report and competitor-intelligence tables prepared for isolated testing.
+- The isolated branch currently has zero owner accounts and zero prospect/report test records. Authenticated tests have therefore not yet been executed.
+- The isolated test schema was prepared with SQL on the test branch; the repository's complete migration history has not yet been replayed and verified there. Do not treat manual schema preparation as migration acceptance.
+- The development branch `milestone-1-dev` was observed to contain `website_performance_audits` but not the prospect/report/competitor tables when inspected. No migrations were applied to that branch during this acceptance preparation.
 - Detailed audit comparison currently compares stored findings; it does not claim changes in private traffic, search rankings, revenue, Search Console data or Core Web Vitals.
 - Historical reports use browser print / Save as PDF; no stored PDF file delivery is implemented.
+
+## Acceptance decision
+**NOT YET ACCEPTANCE PASSED.**
+
+The current CI checks pass, but authenticated API/database integration tests, authenticated owner browser journeys, and full migration replay/verification on the isolated acceptance branch remain outstanding. Milestones 3–5 must not be declared fully accepted until these checks have been completed and their results recorded.
