@@ -62,3 +62,8 @@ Never run this bootstrap statement on the default/production branch as part of M
 - Persistent rate limits are stored in PostgreSQL so throttling is shared across serverless instances.
 - Registration, sign-in and password reset validate same-origin requests.
 - Sessions use HTTP-only, SameSite=Lax cookies scoped to `/elevate/`.
+
+
+## Ekhaya email sender
+
+Elevate uses the existing Ekhaya Technologies sender identity: `Ekhaya Technologies <hello@ekhayatech.co.za>`. Configure the SMTP host, port, username and password for the already-established Ekhaya email service in the development environment. Do not create a separate mailbox for Elevate. The sender address must be authorised by that mail service.
