@@ -13,17 +13,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The verification link is invalid or expired." }, { status: 400 });
     }
     const now = new Date();
-    const consumed = await getDb().update(emailVerificationTokens)
-      .set({ consumedAt: now })
-      .where(and(
-        eq(emailVerificationTokens.tokenHash, hashToken(body.token)),
-        gt(emailVerificationTokens.expiresAt, now),
-        isNull(emailVerificationTokens.consumedAt),
-      ))
-      .returning({ userId: emailVerificationTokens.userId });
-    const userId = consumed[0]?.userId;
+    const userId = await getDb().transaction(async (tx) => {
+      const consumed = await tx.update(emailVerificationTokens)
+        .set({ consumedAt: now })
+        .where(and(
+          eq(emailVerificationTokens.tokenHash, hashToken(body.token)),
+          gt(emailVerificationTokens.expiresAt, now),
+          isNull(emailVerificationTokens.consumedAt),
+        ))
+        .returning({ userId: emailVerificationTokens.userId });
+      const matchedUserId = consumed[0]?.userId;
+      if (!matchedUserId) return null;
+      await tx.update(users).set({ emailVerifiedAt: now, status: "active", updatedAt: now }).where(eq(users.id, matchedUserId));
+      return matchedUserId;
+    });
     if (!userId) return NextResponse.json({ error: "The verification link is invalid, expired or already used." }, { status: 400 });
-    await getDb().update(users).set({ emailVerifiedAt: now, status: "active", updatedAt: now }).where(eq(users.id, userId));
     return NextResponse.json({ message: "Email verified. You can now sign in." });
   } catch (error) {
     console.error("Email verification failed", error);
