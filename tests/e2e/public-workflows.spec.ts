@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("public landing page renders and routes to registration", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/Ekhaya Elevate/i);
-  await expect(page.getByRole("heading", { name: /Make your brand/i })).toBeVisible();
+  await expect(page.locator("h1")).toContainText("Make your brand");
   await page.getByRole("link", { name: /Start your free 14-day trial/i }).click();
   await expect(page).toHaveURL(/\/elevate\/register\/$/);
   await expect(page.getByRole("heading", { name: /Create your merchant account/i })).toBeVisible();
