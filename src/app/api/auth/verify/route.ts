@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { emailVerificationTokens, users } from "@/db/schema";
 import { hashToken } from "@/lib/auth";
 
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The verification link is invalid or expired." }, { status: 400 });
     }
     const now = new Date();
-    const consumed = await db.update(emailVerificationTokens)
+    const consumed = await getDb().update(emailVerificationTokens)
       .set({ consumedAt: now })
       .where(and(
         eq(emailVerificationTokens.tokenHash, hashToken(body.token)),
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       .returning({ userId: emailVerificationTokens.userId });
     const userId = consumed[0]?.userId;
     if (!userId) return NextResponse.json({ error: "The verification link is invalid, expired or already used." }, { status: 400 });
-    await db.update(users).set({ emailVerifiedAt: now, status: "active", updatedAt: now }).where(eq(users.id, userId));
+    await getDb().update(users).set({ emailVerifiedAt: now, status: "active", updatedAt: now }).where(eq(users.id, userId));
     return NextResponse.json({ message: "Email verified. You can now sign in." });
   } catch (error) {
     console.error("Email verification failed", error);
