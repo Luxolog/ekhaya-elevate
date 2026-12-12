@@ -6,6 +6,8 @@ export type DevicePerformance = {
   largestContentfulPaint: PerformanceMetric;
   cumulativeLayoutShift: PerformanceMetric;
   interactionToNextPaint: PerformanceMetric;
+  fieldLargestContentfulPaint: PerformanceMetric;
+  fieldCumulativeLayoutShift: PerformanceMetric;
   totalBlockingTime: PerformanceMetric;
   speedIndex: PerformanceMetric;
   fieldDataAvailable: boolean;
@@ -39,7 +41,9 @@ type PsiResponse = {
 
 function metric(value: number | null | undefined, displayValue: string | null | undefined, category: string | undefined, source: "field" | "lab"): PerformanceMetric {
   const normalized = category?.toLowerCase().replaceAll("_", "-");
-  const allowed = normalized === "good" ? "good" : normalized === "needs-improvement" ? "needs-improvement" : normalized === "poor" ? "poor" : "unavailable";
+  const allowed = normalized === "good" || normalized === "fast" ? "good" :
+    normalized === "needs-improvement" || normalized === "average" ? "needs-improvement" :
+    normalized === "poor" || normalized === "slow" ? "poor" : "unavailable";
   return { value: value ?? null, displayValue: displayValue ?? null, category: allowed, source };
 }
 function labMetric(audits: Record<string, PsiAudit>, id: string): PerformanceMetric {
@@ -93,6 +97,8 @@ async function runStrategy(websiteUrl: string, strategy: "mobile" | "desktop"): 
     largestContentfulPaint: labMetric(lighthouse.audits, "largest-contentful-paint"),
     cumulativeLayoutShift: labMetric(lighthouse.audits, "cumulative-layout-shift"),
     interactionToNextPaint: fieldMetric(fieldMetrics, "INTERACTION_TO_NEXT_PAINT"),
+    fieldLargestContentfulPaint: fieldMetric(fieldMetrics, "LARGEST_CONTENTFUL_PAINT_MS"),
+    fieldCumulativeLayoutShift: fieldMetric(fieldMetrics, "CUMULATIVE_LAYOUT_SHIFT_SCORE", 100),
     totalBlockingTime: labMetric(lighthouse.audits, "total-blocking-time"),
     speedIndex: labMetric(lighthouse.audits, "speed-index"),
     fieldDataAvailable: !!fieldMetrics,
