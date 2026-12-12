@@ -1,4 +1,4 @@
-import { normalizeProspectDomain } from "@/lib/prospect-domain";
+import { normalizeProspectDomain } from "./prospect-domain";
 
 export function buildProspectReportSnapshot(input: {
   prospect: object;
