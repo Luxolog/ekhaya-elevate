@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { lookup, resolveTxt } from "node:dns/promises";
 import { isIP } from "node:net";
 import { request as httpsRequest } from "node:https";
@@ -77,7 +77,7 @@ async function verifyHtmlFile(domain: string, token: string) {
   });
 }
 
-const bodySchema = z.object({ method: z.enum(["dns_txt", "html_file"]) });
+const bodySchema = z.object({ method: z.enum(["dns_txt", "html_file"]), token: z.string().min(32).max(128) });
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -123,8 +123,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "Verification attempt limit reached. Generate a new challenge." }, { status: 429 });
   }
 
-  const token = verificationTokenUnavailable();
-  const expectedHash = verification.tokenHash;
+  const token = parsed.data.token;
+  const submittedHash = createHash("sha256").update(token).digest();
+  const storedHash = Buffer.from(verification.tokenHash, "hex");
+  const challengeMatches = storedHash.length === submittedHash.length && timingSafeEqual(storedHash, submittedHash);
+  if (!challengeMatches) return NextResponse.json({ error: "Verification challenge token is invalid." }, { status: 403 });
   let verified = false;
   try {
     if (parsed.data.method === "dns_txt") {
