@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { emailVerificationTokens, users } from "@/db/schema";
 import { createOpaqueToken, hashToken } from "@/lib/auth";
 import { sendVerificationEmail } from "@/lib/email";
+import { allowAttempt, requestIp, sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
 const schema = z.object({
@@ -16,12 +17,16 @@ const schema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (!(await sameOrigin(request))) return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
   try {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Enter a valid name, email, password of at least 12 characters, and accept the terms." }, { status: 400 });
     const fullName = parsed.data.fullName;
     const email = parsed.data.email.trim();
     const emailNormalized = email.toLowerCase();
+    if (!(await allowAttempt("register-ip:" + requestIp(request), 12)) || !(await allowAttempt("register-email:" + emailNormalized, 4))) {
+      return NextResponse.json({ error: "Too many registration attempts. Please try again later." }, { status: 429 });
+    }
     const existing = await getDb().select({ id: users.id }).from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
     if (existing.length) return NextResponse.json({ error: "An account with this email already exists. Try signing in or contact support." }, { status: 409 });
     const passwordHash = await hash(parsed.data.password, 12);
