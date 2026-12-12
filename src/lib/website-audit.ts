@@ -107,7 +107,7 @@ function decode(value: string) {
 function meta(html: string, key: string, attribute: "name" | "property" = "name") {
   const tags = html.match(/<meta\b[^>]*>/gi) || [];
   for (const tag of tags) {
-    const attr = tag.match(new RegExp(attribute + '=["'] + "([^"']+)["']", "i"));
+    const attr = tag.match(new RegExp(attribute + "=[\\\"']([^\\\"']+)[\\\"']", "i"));
     if (attr?.[1]?.toLowerCase() === key.toLowerCase()) {
       const content = tag.match(/content=["']([^"']*)["']/i);
       return content ? decode(content[1].trim()) : null;
