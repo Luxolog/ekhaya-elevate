@@ -3,10 +3,12 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { emailVerificationTokens, users } from "@/db/schema";
 import { hashToken } from "@/lib/auth";
+import { sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  if (!(await sameOrigin(request))) return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
   try {
     const body = await request.json();
     if (typeof body.token !== "string" || body.token.length < 20) {
