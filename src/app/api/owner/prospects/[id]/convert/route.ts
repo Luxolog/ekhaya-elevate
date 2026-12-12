@@ -36,7 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (["not_interested", "lost"].includes(prospect.stage)) return { kind: "ineligible" as const };
       const domain = normalizeProspectDomain(prospect.websiteUrl);
       const existingBusinesses = domain
-        ? await tx.select().from(businesses).where(isNotNull(businesses.websiteUrl)).limit(500)
+        ? await tx.select().from(businesses).where(isNotNull(businesses.websiteUrl))
         : [];
       let business = existingBusinesses.find((item) => normalizeProspectDomain(item.websiteUrl) === domain) ?? null;
       let businessCreated = false;
