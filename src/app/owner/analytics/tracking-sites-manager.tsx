@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 type Site = {
   id: string;
@@ -19,7 +20,7 @@ export default function TrackingSitesManager() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  async function loadSites() {
+  const loadSites = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch("/elevate/api/tracking/sites/", { cache: "no-store" });
@@ -31,9 +32,9 @@ export default function TrackingSitesManager() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void loadSites(); }, []);
+  useEffect(() => { void loadSites(); }, [loadSites]);
 
   async function createSite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
