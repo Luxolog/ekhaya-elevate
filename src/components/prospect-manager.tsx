@@ -1,0 +1,57 @@
+"use client";
+import { useEffect,useState } from "react";
+type Prospect={id:string;name:string;websiteUrl:string|null;email:string|null;phone:string|null;industry:string|null;location:string|null;stage:string;estimatedValue:string|null;nextFollowUpAt:string|null;updatedAt:string};
+type Audit={id:string;prospectName:string|null;websiteUrl:string;score:number;createdAt:string};
+type Activity={id:string;activityType:string;title:string;body:string|null;createdAt:string;dueAt:string|null};
+type Service={id:string;serviceName:string;description:string|null;proposedPrice:string|null;status:string};
+type AuditLink={audit:{id:string;websiteUrl:string;score:number;createdAt:string;result:Record<string,unknown>}};
+type Detail={prospect:Prospect;activities:Activity[];services:Service[];audits:AuditLink[]};
+const stages=[["new_lead","New Lead"],["researching","Researching"],["audit_completed","Audit Completed"],["report_sent","Report Sent"],["contacted","Contacted"],["meeting_scheduled","Meeting Scheduled"],["proposal_sent","Proposal Sent"],["negotiation","Negotiation"],["converted","Converted"],["not_interested","Not Interested"],["lost","Lost"]];
+const services=["Website design and development","Website analytics and visitor intelligence","SEO and website visibility improvements","Business profile optimisation","Digital content and marketing support","Website performance improvements","Digital business solutions"];
+export default function ProspectManager(){
+ const [items,setItems]=useState<Prospect[]>([]),[audits,setAudits]=useState<Audit[]>([]),[selected,setSelected]=useState<Detail|null>(null);
+ const [name,setName]=useState(""),[websiteUrl,setWebsiteUrl]=useState(""),[industry,setIndustry]=useState(""),[location,setLocation]=useState("");
+ const [auditId,setAuditId]=useState(""),[activityTitle,setActivityTitle]=useState(""),[activityBody,setActivityBody]=useState(""),[activityType,setActivityType]=useState("note");
+ const [serviceName,setServiceName]=useState(services[0]),[servicePrice,setServicePrice]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ async function refresh(){const [p,a]=await Promise.all([fetch("/elevate/api/owner/prospects",{cache:"no-store"}),fetch("/elevate/api/owner/website-audits",{cache:"no-store"})]);if(p.ok){const d=await p.json();setItems(d.prospects||[])}if(a.ok){const d=await a.json();setAudits(d.audits||[])}}
+ async function open(id:string){const r=await fetch("/elevate/api/owner/prospects/"+id,{cache:"no-store"});if(r.ok)setSelected(await r.json())}
+ useEffect(()=>{void refresh()},[]);
+ async function create(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/elevate/api/owner/prospects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,websiteUrl:websiteUrl||null,industry:industry||null,location:location||null,auditId:auditId||null,leadSource:auditId?"website_audit":"manual"})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not create prospect.");setName("");setWebsiteUrl("");setIndustry("");setLocation("");setAuditId("");await refresh();await open(d.prospect.id)}catch(e){setError(e instanceof Error?e.message:"Could not create prospect.")}finally{setBusy(false)}}
+ async function changeStage(id:string,stage:string){const r=await fetch("/elevate/api/owner/prospects/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({stage})});const d=await r.json();if(!r.ok){setError(d.error||"Stage update failed.");return}await refresh();await open(id)}
+ async function addActivity(e:React.FormEvent){e.preventDefault();if(!selected)return;const r=await fetch("/elevate/api/owner/prospects/"+selected.prospect.id+"/activities",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({activityType,title:activityTitle,body:activityBody||null})});const d=await r.json();if(!r.ok){setError(d.error||"Activity could not be saved.");return}setActivityTitle("");setActivityBody("");await open(selected.prospect.id)}
+ async function addService(e:React.FormEvent){e.preventDefault();if(!selected)return;const r=await fetch("/elevate/api/owner/prospects/"+selected.prospect.id+"/services",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({serviceName,proposedPrice:servicePrice||null})});const d=await r.json();if(!r.ok){setError(d.error||"Service could not be saved.");return}setServicePrice("");await open(selected.prospect.id)}
+ return <div className="workspace-section">
+  <section className="workspace-panel"><p className="workspace-kicker">PROSPECT ACQUISITION</p><h2>Add a prospect</h2><p className="workspace-muted">Create a lead manually or attach an existing saved website audit. Prospects remain separate from registered merchant accounts.</p>
+   <form className="website-audit-form" onSubmit={create}>
+    <label>Business name<input required maxLength={180} value={name} onChange={e=>setName(e.target.value)} placeholder="Business name"/></label>
+    <label>Website URL<input type="url" value={websiteUrl} onChange={e=>setWebsiteUrl(e.target.value)} placeholder="https://example.co.za"/></label>
+    <label>Industry<input value={industry} onChange={e=>setIndustry(e.target.value)} placeholder="Industry"/></label>
+    <label>Location<input value={location} onChange={e=>setLocation(e.target.value)} placeholder="Town or city"/></label>
+    <label>Attach existing website audit<select value={auditId} onChange={e=>setAuditId(e.target.value)}><option value="">No audit selected</option>{audits.map(a=><option key={a.id} value={a.id}>{a.prospectName||a.websiteUrl} · {a.score}/100 · {new Date(a.createdAt).toLocaleDateString("en-ZA")}</option>)}</select></label>
+    <button className="auth-button" disabled={busy}>{busy?"Saving…":"Create prospect"}</button>
+   </form>{error?<p role="alert" className="workspace-error">{error}</p>:null}
+  </section>
+  <section className="workspace-summary-grid">
+   <article className="workspace-panel"><p className="workspace-kicker">TOTAL PROSPECTS</p><h2>{items.length}</h2></article>
+   <article className="workspace-panel"><p className="workspace-kicker">ACTIVE PIPELINE</p><h2>{items.filter(x=>!["converted","not_interested","lost"].includes(x.stage)).length}</h2></article>
+   <article className="workspace-panel"><p className="workspace-kicker">FOLLOW-UPS DUE</p><h2>{items.filter(x=>x.nextFollowUpAt&&new Date(x.nextFollowUpAt)<new Date()).length}</h2></article>
+  </section>
+  <section className="workspace-panel"><p className="workspace-kicker">SALES PIPELINE</p><h2>Prospects</h2>
+   {items.length?items.map(p=><article className="tracking-site-card" key={p.id}>
+    <div><strong>{p.name}</strong><span>{p.websiteUrl||"No website recorded"}{p.industry?" · "+p.industry:""}</span></div>
+    <div><select aria-label={"Pipeline stage for "+p.name} value={p.stage} onChange={e=>void changeStage(p.id,e.target.value)}>{stages.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><button className="auth-link" type="button" onClick={()=>void open(p.id)}>Open prospect</button></div>
+    <p>{p.location||"Location not recorded"} · {p.estimatedValue?"R"+p.estimatedValue+" opportunity":"No opportunity value"}{p.nextFollowUpAt?" · Follow-up "+new Date(p.nextFollowUpAt).toLocaleDateString("en-ZA"):""}</p>
+   </article>):<p className="workspace-muted">No prospects have been added yet.</p>}
+  </section>
+  {selected?<section className="workspace-panel">
+   <p className="workspace-kicker">PROSPECT WORKSPACE</p><h2>{selected.prospect.name}</h2><p>{selected.prospect.websiteUrl||"No website recorded"}</p>
+   <label>Pipeline stage<select value={selected.prospect.stage} onChange={e=>void changeStage(selected.prospect.id,e.target.value)}>{stages.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+   <h3>Saved audit snapshots ({selected.audits.length})</h3>
+   {selected.audits.length?selected.audits.map(a=><article className="tracking-site-card" key={a.audit.id}><strong>{a.audit.websiteUrl}</strong><p>Score {a.audit.score}/100 · {new Date(a.audit.createdAt).toLocaleString("en-ZA")}</p><p className="workspace-muted">Snapshot retained. Report generation and historical comparison are the next implementation phase.</p></article>):<p className="workspace-muted">No audits linked yet. Run a website audit and attach it when creating a prospect.</p>}
+   <h3>Proposed services</h3>{selected.services.map(s=><article className="tracking-site-card" key={s.id}><strong>{s.serviceName}</strong><p>{s.description||"No description"} · {s.proposedPrice?"R"+s.proposedPrice:"Price not set"} · {s.status}</p></article>)}
+   <form className="website-audit-form" onSubmit={addService}><label>Service<select value={serviceName} onChange={e=>setServiceName(e.target.value)}>{services.map(s=><option key={s}>{s}</option>)}</select></label><label>Proposed price (ZAR)<input inputMode="decimal" value={servicePrice} onChange={e=>setServicePrice(e.target.value)} placeholder="Optional"/></label><button className="auth-button">Add proposed service</button></form>
+   <h3>Activity timeline</h3>{selected.activities.map(a=><article className="tracking-site-card" key={a.id}><div><strong>{a.title}</strong><span>{a.activityType} · {new Date(a.createdAt).toLocaleString("en-ZA")}</span></div>{a.body?<p>{a.body}</p>:null}</article>)}
+   <form className="website-audit-form" onSubmit={addActivity}><label>Activity type<select value={activityType} onChange={e=>setActivityType(e.target.value)}>{["note","call","meeting","email","proposal","follow_up"].map(x=><option key={x}>{x}</option>)}</select></label><label>Title<input required maxLength={180} value={activityTitle} onChange={e=>setActivityTitle(e.target.value)} placeholder="e.g. Initial call completed"/></label><label>Notes<textarea value={activityBody} onChange={e=>setActivityBody(e.target.value)} maxLength={10000}/></label><button className="auth-button">Record activity</button></form>
+  </section>:null}
+ </div>;
+}
