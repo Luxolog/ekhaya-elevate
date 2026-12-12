@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { websiteProspects, websiteScanPages, websiteScans } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { runWebsiteScan } from "@/lib/website-intelligence/scanner";
+import { normalizePublicWebsiteUrl, runWebsiteScan } from "@/lib/website-intelligence/scanner";
 import { allowAttempt, sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -23,15 +23,15 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null) as { url?: unknown; businessName?: unknown; contactName?: unknown; email?: unknown; phone?: unknown } | null;
     if (!body || typeof body.url !== "string") return NextResponse.json({ error: "A website URL is required." }, { status: 400 });
-    const businessName = typeof body.businessName === "string" ? body.businessName.trim().slice(0, 180) : null;
+    let normalizedUrl: string;\n    try { normalizedUrl = normalizePublicWebsiteUrl(body.url).toString(); }\n    catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid website URL." }, { status: 400 }); }\n    const businessName = typeof body.businessName === "string" ? body.businessName.trim().slice(0, 180) : null;
     const contactName = typeof body.contactName === "string" ? body.contactName.trim().slice(0, 160) : null;
     const email = typeof body.email === "string" ? body.email.trim().slice(0, 254) : null;
-    const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 40) : null;
+    const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 40) : null;\n    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid business email address." }, { status: 400 });
 
     const [prospect] = await getDb().insert(websiteProspects).values({
       ownerUserId: user.id,
       businessName: businessName || null,
-      websiteUrl: body.url.trim().slice(0, 2048),
+      websiteUrl: normalizedUrl,
       contactName: contactName || null,
       email: email || null,
       phone: phone || null,
@@ -40,13 +40,13 @@ export async function POST(request: NextRequest) {
 
     const [scan] = await getDb().insert(websiteScans).values({
       prospectId: prospect.id,
-      requestedUrl: body.url.trim().slice(0, 2048),
+      requestedUrl: normalizedUrl,
       status: "running",
       startedAt: new Date(),
     }).returning({ id: websiteScans.id });
 
     try {
-      const result = await runWebsiteScan(body.url);
+      const result = await runWebsiteScan(normalizedUrl);
       await getDb().transaction(async (tx) => {
         await tx.update(websiteScans).set({
           finalUrl: result.finalUrl,
