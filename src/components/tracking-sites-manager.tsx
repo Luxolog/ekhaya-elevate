@@ -9,6 +9,8 @@ type Site = {
   domain: string;
   publicKey: string;
   status: string;
+  views?: number;
+  uniqueVisitors?: number;
   createdAt?: string;
 };
 
@@ -23,7 +25,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
   const loadSites = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch("/elevate/api/tracking/sites/", { cache: "no-store" });
+      const response = await fetch("/elevate/api/tracking/sites/" + (businessId ? "?businessId=" + encodeURIComponent(businessId) : ""), { cache: "no-store" });
       const data = await response.json();
       if (response.ok) setSites(data.sites || []);
       else setMessage(data.error || "Could not load tracking sites.");
@@ -89,7 +91,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
     {message && <p className="workspace-muted" role="status">{message}</p>}
     <div className="tracking-site-list">
       {loading ? <p className="workspace-muted">Loading tracking sites…</p> : sites.length ? sites.map((site) => <article className="tracking-site-card" key={site.id}>
-        <div><strong>{site.name}</strong><span>{site.domain} · {site.status}</span></div>
+        <div><strong>{site.name}</strong><span>{site.domain} · {site.status}</span></div>\n        <p>{site.views ?? 0} page views · {site.uniqueVisitors ?? 0} unique browsers in the last 30 days</p>
         <label>Install on the authorised website<textarea readOnly rows={2} value={snippet(site)} onFocus={(event) => event.currentTarget.select()} /></label>
         <button className="auth-button workspace-secondary" type="button" onClick={() => void copy(snippet(site))}>Copy tracking snippet</button>
         <small>After adding the script, connect your website's consent banner to <code>window.EkhayaAnalyticsConsent.grant()</code> and <code>window.EkhayaAnalyticsConsent.revoke()</code>.</small>
