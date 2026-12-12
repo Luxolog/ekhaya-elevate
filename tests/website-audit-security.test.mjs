@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isBlockedAddress } from "../src/lib/website-audit.ts";
+import { isBlockedAddress, sameOriginPageCandidates } from "../src/lib/website-audit.ts";
 
 test("blocks IPv4 loopback, private, link-local and special-purpose ranges", () => {
   const blocked = [
@@ -31,4 +31,30 @@ test("allows ordinary global IPv6 unicast addresses", () => {
   for (const address of ["2606:4700:4700::1111", "2001:4860:4860::8888"]) {
     assert.equal(isBlockedAddress(address), false, address);
   }
+});
+
+test("limits page candidates to unique same-origin URLs and strips fragments", () => {
+  const html = [
+    '<a href="/about#team">About</a>',
+    '<a href="https://example.com/services">Services</a>',
+    '<a href="https://other.example/contact">External</a>',
+    '<a href="/about#pricing">About duplicate</a>',
+    '<a href="/contact">Contact</a>',
+    '<a href="/products">Products</a>',
+    '<a href="/blog">Blog</a>',
+  ].join("");
+  assert.deepEqual(
+    sameOriginPageCandidates(html, "https://example.com/", 4),
+    [
+      "https://example.com/about",
+      "https://example.com/services",
+      "https://example.com/contact",
+      "https://example.com/products",
+    ],
+  );
+});
+
+test("ignores malformed links and rejects non-web protocols", () => {
+  const html = '<a href="javascript:alert(1)">bad</a><a href="mailto:test@example.com">mail</a><a href="http://[">malformed</a><a href="/valid">valid</a>';
+  assert.deepEqual(sameOriginPageCandidates(html, "https://example.com"), ["https://example.com/valid"]);
 });
