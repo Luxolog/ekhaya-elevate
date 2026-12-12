@@ -69,6 +69,7 @@ export function isBlockedAddress(address: string): boolean {
   if (groups[0] < 0x2000 || groups[0] > 0x3fff) return true;
   // Exclude documentation, benchmarking, deprecated transition and special-purpose ranges.
   if (groups[0] === 0x2001 && groups[1] === 0x0db8) return true; // 2001:db8::/32
+  if (groups[0] === 0x3fff && (groups[1] & 0xf000) === 0) return true; // 3fff::/20 documentation range
   if (groups[0] === 0x2001 && groups[1] === 0x0002 && groups[2] === 0) return true; // 2001:2::/48
   if (groups[0] === 0x2002) return true; // 2002::/16
   if (groups[0] === 0x2001 && groups[1] <= 0x01ff) return true; // 2001::/23
