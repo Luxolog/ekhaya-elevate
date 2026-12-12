@@ -147,3 +147,24 @@
 .workspace-summary-grid article { min-width:0; padding:1rem; border:1px solid var(--border,#e4e7ec); border-radius:14px; }
 .workspace-summary-grid article strong,.workspace-summary-grid article span { display:block; }
 .workspace-summary-grid article span { margin-top:.35rem; color:var(--muted,#667085); font-size:.85rem; }
+
+
+/* Prospect acquisition workspace and printable report */
+.website-audit-form select,.website-audit-form textarea,.workspace-panel select{width:100%;min-height:44px;border:1px solid var(--border,#d8deea);border-radius:10px;padding:.65rem .8rem;background:var(--surface,#fff);color:inherit;font:inherit}
+.website-audit-form textarea{min-height:100px;resize:vertical}
+.prospect-report{max-width:1000px}
+.report-sheet{background:#fff;color:#172033;padding:clamp(20px,5vw,56px);line-height:1.65}
+.report-sheet h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;margin:.5rem 0 1.5rem}
+.report-sheet h2{margin-top:2rem;border-bottom:1px solid #e2e8f0;padding-bottom:.45rem}
+.report-sheet h3{margin-top:1.4rem}
+.report-sheet .workspace-summary-grid{margin:1.2rem 0}
+.no-print{display:inline-flex}
+@media print{
+ @page{size:A4;margin:16mm}
+ body{background:#fff!important;color:#172033!important}
+ .no-print{display:none!important}
+ .prospect-report{max-width:none!important;padding:0!important;margin:0!important}
+ .report-sheet{box-shadow:none!important;border:0!important;padding:0!important}
+ .report-sheet .tracking-site-card{break-inside:avoid;border-color:#d7dce5}
+ .report-sheet h2,.report-sheet h3{break-after:avoid}
+}
