@@ -44,7 +44,7 @@ export default function ProspectManager(){
    </article>):<p className="workspace-muted">No prospects have been added yet.</p>}
   </section>
   {selected?<section className="workspace-panel">
-   <p className="workspace-kicker">PROSPECT WORKSPACE</p><h2>{selected.prospect.name}</h2><p>{selected.prospect.websiteUrl||"No website recorded"}</p>
+   <p className="workspace-kicker">PROSPECT WORKSPACE</p><h2>{selected.prospect.name}</h2><p>{selected.prospect.websiteUrl||"No website recorded"}</p><p><a className="auth-link" href={"/owner/prospects/"+selected.prospect.id+"/report/"}>Open branded prospect report</a></p>
    <label>Pipeline stage<select value={selected.prospect.stage} onChange={e=>void changeStage(selected.prospect.id,e.target.value)}>{stages.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    <h3>Saved audit snapshots ({selected.audits.length})</h3>
    {selected.audits.length?selected.audits.map(a=><article className="tracking-site-card" key={a.audit.id}><strong>{a.audit.websiteUrl}</strong><p>Score {a.audit.score}/100 · {new Date(a.audit.createdAt).toLocaleString("en-ZA")}</p><p className="workspace-muted">Snapshot retained. Report generation and historical comparison are the next implementation phase.</p></article>):<p className="workspace-muted">No audits linked yet. Run a website audit and attach it when creating a prospect.</p>}
