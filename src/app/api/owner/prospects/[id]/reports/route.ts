@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { prospectAudits, prospectReports, prospectServices, websiteAudits, websiteProspects } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { sameOrigin } from "@/lib/security";
+import { buildProspectReportSnapshot } from "@/lib/prospect-workflows";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,14 +56,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         .where(and(eq(prospectReports.prospectId, id), eq(prospectReports.ownerUserId, user.id)));
       const audit = linked[0]?.audit ?? null;
       const version = Number(versionRows[0]?.latest ?? 0) + 1;
-      const snapshot = {
-        capturedAt: new Date().toISOString(),
-        prospect: { ...prospect },
-        audit: audit ? { ...audit } : null,
-        services: services.map((service) => ({ ...service })),
-        currency: "ZAR",
-        reportFormat: "ekhaya-elevate-prospect-report-v1",
-      };
+      const snapshot = buildProspectReportSnapshot({
+        prospect,
+        audit,
+        services,
+      });
       const title = parsed.data.title ?? `Website Opportunity Report — ${prospect.name}`;
       const inserted = await tx.insert(prospectReports).values({
         prospectId: id, ownerUserId: user.id, auditId: audit?.id ?? null,
