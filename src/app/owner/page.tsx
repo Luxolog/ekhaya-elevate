@@ -21,7 +21,7 @@ export default async function OwnerPage() {
     .orderBy(desc(businesses.createdAt)).limit(100);
   return <main className="auth-shell"><section className="auth-card auth-dashboard owner-dashboard">
     <Link className="auth-brand" href="/">ekhaya<span>elevate</span></Link>
-    <p className="auth-eyebrow">EKHAYA OWNER ADMINISTRATION</p><h1>Merchant overview</h1><p><Link className="auth-link" href="/owner/analytics/">Open website analytics and prospect tracking</Link></p><p><Link className="auth-link" href="/owner/website-intelligence/">Open Website Intelligence and SEO audits</Link></p><p><Link className="auth-link" href="/owner/prospects/">Open Prospect Management and sales pipeline</Link></p>
+    <p className="auth-eyebrow">EKHAYA OWNER ADMINISTRATION</p><h1>Merchant overview</h1><p><Link className="auth-link" href="/owner/analytics/">Open website analytics and prospect tracking</Link></p><p><Link className="auth-link" href="/owner/website-intelligence/">Open Website Intelligence and SEO audits</Link></p><p><Link className="auth-link" href="/owner/prospects/">Open Prospect Management and sales pipeline</Link></p><p><Link className="auth-link" href="/owner/competitor-intelligence/">Open Competitor Intelligence comparisons</Link></p>
     <p className="auth-muted">Private administration view. Showing up to 100 merchant businesses.</p>
     <div className="dashboard-status"><strong>Businesses</strong><span>{merchants.length}</span><strong>Verified accounts</strong><span>{merchants.filter(x=>!!x.emailVerifiedAt).length}</span><strong>Trialing</strong><span>{merchants.filter(x=>x.subscriptionStatus==="trialing").length}</span></div>
     {merchants.length ? merchants.map(item=><article className="owner-merchant" key={item.businessId}>
