@@ -7,6 +7,20 @@ type Audit = {
   httpStatus: number | null; responseTimeMs: number | null; createdAt: string;
 };
 type Finding = { category: string; severity: "high" | "medium" | "low"; title: string; detail: string };
+type Metric = { value: number | null; displayValue: string | null; category: string; source: "field" | "lab" };
+type DevicePerformance = {
+  strategy: "mobile" | "desktop"; performanceScore: number | null;
+  firstContentfulPaint: Metric; largestContentfulPaint: Metric;
+  cumulativeLayoutShift: Metric; interactionToNextPaint: Metric;
+  totalBlockingTime: Metric; speedIndex: Metric;
+  fieldDataAvailable: boolean; fieldDataLevel: string;
+  opportunities: { title: string; description: string; savings: string | null }[];
+};
+type PerformanceResult = {
+  provider: string; websiteUrl: string; scannedAt: string;
+  mobile: DevicePerformance; desktop: DevicePerformance; notes: string[];
+};
+type PerformanceSnapshot = { id: string; createdAt: string; result: PerformanceResult };
 type Detail = {
   id: string; requestedUrl: string; finalUrl: string; scannedAt: string; httpStatus: number;
   responseTimeMs: number; score: number; title: string | null; description: string | null;
@@ -24,6 +38,8 @@ export default function WebsiteIntelligenceManager() {
   const [error, setError] = useState("");
   const [audits, setAudits] = useState<Audit[]>([]);
   const [selected, setSelected] = useState<Detail | null>(null);
+  const [performance, setPerformance] = useState<PerformanceSnapshot | null>(null);
+  const [performanceLoading, setPerformanceLoading] = useState(false);
 
   async function refresh() {
     const response = await fetch("/elevate/api/owner/website-audits", { cache: "no-store" });
@@ -41,14 +57,36 @@ export default function WebsiteIntelligenceManager() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Saved audit could not be opened.");
       setSelected({ id: data.audit.id, ...data.audit.result });
+      setPerformance(null);
+      const perfResponse = await fetch("/elevate/api/owner/website-performance?auditId=" + encodeURIComponent(id), { cache: "no-store" });
+      if (perfResponse.ok) {
+        const perfData = await perfResponse.json();
+        setPerformance(perfData.performance || null);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Saved audit could not be opened.");
     } finally { setHistoryLoading(""); }
   }
 
+  async function runPerformance() {
+    if (!selected) return;
+    setPerformanceLoading(true); setError("");
+    try {
+      const response = await fetch("/elevate/api/owner/website-performance", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auditId: selected.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Performance analysis could not be completed.");
+      setPerformance(data.performance);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Performance analysis could not be completed.");
+    } finally { setPerformanceLoading(false); }
+  }
+
   async function runAudit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true); setError(""); setSelected(null);
+    setLoading(true); setError(""); setSelected(null); setPerformance(null);
     try {
       const response = await fetch("/elevate/api/owner/website-audits", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -89,6 +127,37 @@ export default function WebsiteIntelligenceManager() {
         <article><strong>{selected.externalLinks}</strong><span>Homepage external links</span></article>
         <article><strong>{selected.imagesMissingAlt}/{selected.imageCount}</strong><span>Homepage images without alt attribute</span></article>
         <article><strong>{selected.robotsTxt} / {selected.sitemap}</strong><span>Robots / sitemap</span></article>
+      </div>
+      <div className="workspace-panel">
+        <p className="workspace-kicker">WI-2 · PERFORMANCE INTELLIGENCE</p>
+        <h3>Mobile and desktop performance</h3>
+        <p className="workspace-muted">Run Google's Lighthouse tests for this saved website audit. Each run can take up to 90 seconds per device. Limit: 3 performance runs per hour.</p>
+        <button type="button" className="auth-button" disabled={performanceLoading} onClick={() => void runPerformance()}>
+          {performanceLoading ? "Testing mobile and desktop…" : performance ? "Run performance tests again" : "Run performance tests"}
+        </button>
+        {performance ? <div>
+          <p className="workspace-muted">Provider: {performance.result.provider} · Saved {new Date(performance.createdAt).toLocaleString("en-ZA")}</p>
+          <div className="workspace-summary-grid">
+            {(["mobile","desktop"] as const).map(device => {
+              const result = performance.result[device];
+              return <article key={device}>
+                <strong>{result.performanceScore === null ? "Unavailable" : result.performanceScore + "/100"}</strong>
+                <span>{device === "mobile" ? "Mobile" : "Desktop"} Lighthouse performance score</span>
+                <p className="workspace-muted">LCP {result.largestContentfulPaint.displayValue || "Unavailable"} · CLS {result.cumulativeLayoutShift.displayValue || "Unavailable"} · TBT {result.totalBlockingTime.displayValue || "Unavailable"}</p>
+                <p className="workspace-muted">INP field data: {result.interactionToNextPaint.displayValue || "Unavailable"} ({result.fieldDataLevel})</p>
+              </article>;
+            })}
+          </div>
+          <h4>Prioritised performance opportunities</h4>
+          {(["mobile","desktop"] as const).map(device => <div key={device}>
+            <h4>{device === "mobile" ? "Mobile" : "Desktop"}</h4>
+            {performance.result[device].opportunities.length ? performance.result[device].opportunities.map((item,i)=><article className="tracking-site-card" key={i}>
+              <strong>{item.title}</strong><p>{item.description}</p><p className="workspace-muted">{item.savings || "Potential improvement identified"}</p>
+            </article>) : <p className="workspace-muted">No scored Lighthouse opportunities were returned.</p>}
+          </div>)}
+          {performance.result.notes.map((note,i)=><p className="workspace-muted" key={i}>{note}</p>)}
+          <p><a href={performance.result.mobile.reportUrl || "#"} target="_blank" rel="noreferrer">Open Google PageSpeed report</a></p>
+        </div> : null}
       </div>
       <h3>Pages inspected ({selected.pagesScanned}/5)</h3>
       <p className="workspace-muted">Only same-origin HTML pages are included. Each page is fetched with public-address and redirect safety checks.</p>
