@@ -54,3 +54,16 @@ An image with an explicitly present empty `alt=""` attribute is treated as inten
 - Migration ledger: entry 6 is present and its recorded hash matches the WI-1 migration hash previously recorded for this migration.
 - Production database and Vercel deployments: not accessed or changed.
 - Owner end-to-end browser workflow: requires an authenticated development runtime; do not mark this as tested solely from CI build or unit tests.
+
+
+## WI-2 — Performance Intelligence
+- Provider: Google PageSpeed Insights API v5, using Lighthouse.
+- Each saved WI-1 audit can receive separate mobile and desktop performance snapshots.
+- Persisted snapshots are owner-scoped and linked to the originating website audit.
+- Lab evidence includes Lighthouse performance score, FCP, LCP, CLS, TBT and Speed Index where returned.
+- Field LCP, CLS and INP are displayed only when Google returns CrUX field data; page-level and origin-level samples are identified separately. Missing field data remains unavailable and is never estimated from Lighthouse lab metrics.
+- Recommendations are drawn from Lighthouse audits that expose potential time or byte savings.
+- Performance scans are limited to 3 per owner per hour. Each mobile/desktop request has a 90-second timeout.
+- Optional API key environment variable: `GOOGLE_PAGESPEED_API_KEY`. The API documentation permits requests without a key but recommends a key for frequent automated use. No key is required to compile or deploy this feature.
+- Google currently documents PSI field data as CrUX data and has announced that real-world CrUX data in the PSI API is planned for discontinuation; if/when removed, a direct CrUX API integration will be needed for field metrics. Lab results remain separately labelled. See Google's [PageSpeed API getting started guide](https://developers.google.com/speed/docs/insights/v5/get-started/) and [PSI methodology](https://developers.google.com/speed/docs/insights/v5/about).
+- No paid third-party provider was added. No production deployment was performed.
