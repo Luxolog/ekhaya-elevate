@@ -44,17 +44,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         .limit(1).for("update");
       const prospect = prospectRows[0];
       if (!prospect) return null;
-      const [linked, services, versionRows] = await Promise.all([
-        tx.select({ audit: websiteAudits }).from(prospectAudits)
-          .innerJoin(websiteAudits, eq(websiteAudits.id, prospectAudits.auditId))
-          .where(and(eq(prospectAudits.prospectId, id), eq(prospectAudits.ownerUserId, user.id), eq(websiteAudits.ownerUserId, user.id)))
-          .orderBy(desc(websiteAudits.createdAt)).limit(1),
-        tx.select().from(prospectServices)
-          .where(and(eq(prospectServices.prospectId, id), eq(prospectServices.ownerUserId, user.id)))
-          .orderBy(desc(prospectServices.createdAt)),
-        tx.select({ latest: max(prospectReports.version) }).from(prospectReports)
-          .where(and(eq(prospectReports.prospectId, id), eq(prospectReports.ownerUserId, user.id))),
-      ]);
+      const linked = await tx.select({ audit: websiteAudits }).from(prospectAudits)
+        .innerJoin(websiteAudits, eq(websiteAudits.id, prospectAudits.auditId))
+        .where(and(eq(prospectAudits.prospectId, id), eq(prospectAudits.ownerUserId, user.id), eq(websiteAudits.ownerUserId, user.id)))
+        .orderBy(desc(websiteAudits.createdAt)).limit(1);
+      const services = await tx.select().from(prospectServices)
+        .where(and(eq(prospectServices.prospectId, id), eq(prospectServices.ownerUserId, user.id)))
+        .orderBy(desc(prospectServices.createdAt));
+      const versionRows = await tx.select({ latest: max(prospectReports.version) }).from(prospectReports)
+        .where(and(eq(prospectReports.prospectId, id), eq(prospectReports.ownerUserId, user.id)));
       const audit = linked[0]?.audit ?? null;
       const version = Number(versionRows[0]?.latest ?? 0) + 1;
       const snapshot = {
