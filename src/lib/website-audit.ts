@@ -227,11 +227,12 @@ export async function auditPublicWebsite(input: string): Promise<WebsiteAuditRes
   const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? decode(titleMatch[1].replace(/<[^>]+>/g, "").trim()) : null;
   const description = meta(html, "description");
-  const canonicalMatch = html.match(/<link\b[^>]*rel=["'][^"']*canonical[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/i);
-  const canonical = canonicalMatch ? new URL(canonicalMatch[1], response.finalUrl).toString() : null;
+  const canonicalTag = (html.match(/<link\\b[^>]*>/gi) || []).find((tag) => (readAttribute(tag, "rel") || "").toLowerCase().split(/\\s+/).includes("canonical"));
+  const canonicalHref = canonicalTag ? readAttribute(canonicalTag, "href") : null;
+  const canonical = canonicalHref ? new URL(canonicalHref, response.finalUrl).toString() : null;
   const robotsMeta = meta(html, "robots");
   const imageTags = html.match(/<img\b[^>]*>/gi) || [];
-  const imagesMissingAlt = imageTags.filter((tag) => !/\balt\s*=\s*["'][^"']*["']/i.test(tag)).length;
+  const imagesMissingAlt = countImagesMissingAlt(html);
   const base = new URL(response.finalUrl);
   const links = (html.match(/<a\b[^>]*href=["'][^"']+["'][^>]*>/gi) || []).map((tag) => tag.match(/href=["']([^"']+)["']/i)?.[1]).filter((v): v is string => !!v);
   let internalLinks = 0, externalLinks = 0;
@@ -267,7 +268,7 @@ export async function auditPublicWebsite(input: string): Promise<WebsiteAuditRes
         description: meta(page.body, "description"),
         h1Count: countMatches(page.body, /<h1\b/gi), h2Count: countMatches(page.body, /<h2\b/gi),
         imageCount: pageImages.length,
-        imagesMissingAlt: pageImages.filter((tag) => !/\balt\s*=\s*["'][^"']*["']/i.test(tag)).length,
+        imagesMissingAlt: countImagesMissingAlt(page.body),
         internalLinks: pageInternal, externalLinks: pageExternal,
       });
     } catch { /* A failed secondary page is recorded as unavailable by omission. */ }
@@ -281,7 +282,7 @@ export async function auditPublicWebsite(input: string): Promise<WebsiteAuditRes
   if (!description) add("seo", "high", "Missing meta description", "Add a concise page-specific meta description.");
   else if (description.length < 70 || description.length > 170) add("seo", "low", "Review meta description length", "The description contains " + description.length + " characters.");
   if (countMatches(html, /<h1\b/gi) !== 1) add("content", "medium", "Homepage should have one clear H1", "Detected " + countMatches(html, /<h1\b/gi) + " H1 headings.");
-  if (!/<meta\b[^>]*name=["']viewport["']/i.test(html)) add("accessibility", "medium", "Missing mobile viewport", "Add a responsive viewport meta tag.");
+  if (meta(html, "viewport") === null) add("accessibility", "medium", "Missing mobile viewport", "Add a responsive viewport meta tag.");
   if (imagesMissingAlt) add("accessibility", "medium", "Images missing alternative text", imagesMissingAlt + " of " + imageTags.length + " images have no explicit alt attribute.");
   if (links.length === 0) add("content", "low", "No crawlable links detected", "No standard anchor links were found in the homepage HTML.");
   if (!meta(html, "og:title", "property")) add("social", "low", "Open Graph title missing", "Add og:title for richer social sharing previews.");
