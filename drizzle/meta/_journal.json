@@ -71,6 +71,13 @@
       "when": 1797096000004,
       "tag": "0010_competitor_intelligence",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797096000005,
+      "tag": "0011_tracking_domain_verification",
+      "breakpoints": true
     }
   ]
 }
