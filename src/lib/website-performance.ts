@@ -88,7 +88,6 @@ async function runStrategy(websiteUrl: string, strategy: "mobile" | "desktop"): 
   if (!lighthouse?.audits) throw new Error("Google PageSpeed returned an incomplete Lighthouse report.");
   const field = data.loadingExperience?.metrics;
   const originField = data.originLoadingExperience?.metrics;
-  const fieldLevel = field ? "page" : originField ? "origin" : "unavailable";
   const fieldMetrics = field || originField;
   return {
     strategy,
