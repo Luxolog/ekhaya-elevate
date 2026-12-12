@@ -2,102 +2,119 @@
 
 ## Isolation and baseline
 
-- Repository: `Luxolog/ekhaya-elevate`
-- Integration baseline: `feat/elevate-milestones-3-5`
-- Isolated branch: `feat/website-intelligence-audit-engine`
-- This branch was created from the active milestone branch. It must not be merged until the active milestone and this workstream have both been reviewed.
-- No Vercel preview, production deployment, DNS change, production database migration, or production secret change is authorised.
+- Repository: \`Luxolog/ekhaya-elevate\`
+- Integration baseline: \`feat/elevate-milestones-3-5\`
+- Isolated branch: \`feat/website-intelligence-audit-engine\`
+- The branch was created from the active milestone branch. Do not merge until both workstreams are reviewed.
+- No production deployment, preview release, DNS change, production database migration or production secret change is authorised.
 
 ## Verified architecture
 
 - Next.js App Router 15 and TypeScript.
-- Neon PostgreSQL with Drizzle ORM; there is no Supabase configuration in this repository.
-- Existing merchant identity: `users`, `auth_sessions`, `business_memberships`.
-- Existing business/profile data: `businesses`, `business_profiles`.
-- Existing profile-readiness audit: `visibility_audits` with `score_type = ekhaya_completeness`, plus `audit_recommendations`.
-- Existing `external_connections` supports provider connections and encrypted credentials.
-- Existing `activity_logs` records business activity.
-- Existing owner guard: `requireOwner()`.
-- Existing merchant workspace: `/businesses/[businessId]/workspace/`.
-- Existing profile audit is based on saved business-profile inputs. It does not crawl or verify a public website. Website crawl scores must use a distinct score type and evidence schema, and must never be conflated with profile completeness.
+- Neon PostgreSQL with Drizzle ORM; no Supabase configuration exists in this repository.
+- Existing identity: \`users\`, \`auth_sessions\`, \`business_memberships\`.
+- Existing business/profile data: \`businesses\`, \`business_profiles\`.
+- Existing profile-readiness audit: \`visibility_audits\` and \`audit_recommendations\`.
+- Existing provider connection table: \`external_connections\`.
+- Existing owner guard: \`requireOwner()\`.
+- Existing merchant workspace: \`/businesses/[businessId]/workspace/\`.
+- The existing profile-readiness audit uses saved profile data; it does not crawl a website. Website crawl scores remain a separate data model.
 
-## Integration design
+## Implemented foundation
 
-1. Extend the existing visibility workspace with a separate Website Intelligence section; do not replace the existing profile-readiness audit.
-2. Merchant scans must be authorised through `business_memberships` and scoped to the selected business.
-3. Prospect discovery/scanning and prospect management are owner-only, using `requireOwner()`. Public prospects must not be inserted into merchant business records before conversion.
-4. Reuse existing business records and membership creation when an owner explicitly converts a prospect. Preserve the source prospect and audit history.
-5. Reuse existing AI drafting only for proposal text when configured; every generated recommendation must cite scan evidence. Do not make external changes or contact prospects automatically.
-6. Store scan results as structured, timestamped snapshots so repeat scans can be compared without rewriting history.
+- Isolated branch and this workstream plan.
+- SSRF-aware URL normalization: HTTP/HTTPS only, no credentials, IP-literal destinations, localhost/internal hostnames or custom ports.
+- DNS resolution validates all returned addresses and pins the selected public IP into the HTTP(S) request. Redirects are followed manually, revalidated and capped.
+- Response size, request timeout, redirect count and sampled-page count are bounded.
+- Homepage and a small sample of same-origin HTML pages are inspected.
+- Extracted signals include title, meta description, H1/H2 counts, image alt attributes, canonical URL, robots meta, JSON-LD presence, internal links, robots.txt and sitemap availability.
+- Deterministic preliminary health score and severity-labelled findings.
+- Owner-only scan API with same-origin validation and persistent per-owner rate limiting.
+- Additive Neon/Drizzle tables for prospects, scan snapshots, page evidence and competitor URL records.
+- Initial owner Website Intelligence page with scan form, findings, prospect list and scan history.
+- URL safety tests have been added but have not yet been executed.
 
-## Initial data model proposal
+## Known limitations — not accepted as complete
 
-Additive Drizzle tables and SQL migration only:
+- The crawler is a bounded HTML fetcher, not a browser renderer. Mobile layout, JavaScript-rendered content and accessibility tree checks are not measured.
+- Broken-link checks cover only a small sample of same-origin linked HTML pages.
+- The current score is a preliminary deterministic crawl score, not a Google score or a recognised industry metric.
+- PageSpeed Insights, Core Web Vitals, Google Search Console OAuth/data, PDF reports, proposal generation, full prospect status management, competitor comparison and merchant self-service scans are not implemented yet.
+- The current prospect workflow does not contact a business or claim permission to access private systems.
+- Competitor records have a database foundation only; comparison screens and actions remain outstanding.
 
-- `website_prospects`: owner-managed prospect URL, business/contact details, status, notes, and timestamps.
-- `website_scans`: optional business/prospect association, normalized URL, scan status, score, summary, structured evidence, scanner version, timestamps and failure code.
-- `website_scan_pages`: bounded page-level crawl results and extracted SEO/performance facts.
-- `website_competitors`: competitor URLs associated with a merchant business or owner-managed prospect.
+## Data model
 
-Use foreign keys, indexes, unique constraints where appropriate, and tenant checks in every server action/route. Avoid duplicating merchant identity or subscription data.
+Additive migration \`0005_website_intelligence.sql\`:
 
-## Scanner safety requirements
+- \`website_prospects\`: owner-managed public website prospect and optional contact details.
+- \`website_scans\`: immutable scan snapshots, status, score, summary, evidence and failure details.
+- \`website_scan_pages\`: page-level crawl evidence.
+- \`website_competitors\`: competitor URL records linked to a merchant business or prospect.
 
-- Accept only public HTTP/HTTPS URLs.
-- Reject credentials in URLs, localhost, private, loopback, link-local, multicast, reserved and metadata-service destinations.
-- Resolve and validate every hostname and every redirect destination.
-- Use manual redirect handling with a strict redirect limit; never follow redirects automatically.
-- Apply hard timeouts, response-size limits, page-count limits, per-host rate limits and content-type checks.
-- Do not execute page JavaScript or download arbitrary assets.
-- Do not fetch non-HTTP protocols, forms, or user-supplied internal resources.
-- The implementation must pin validated DNS resolution at connection time or use an equivalent vetted SSRF-safe fetch mechanism. A DNS pre-check followed by an ordinary fetch is not sufficient against DNS rebinding.
-- Keep PageSpeed and Search Console integrations server-side. Search Console metrics are available only after explicit OAuth authorisation; crawl-based signals must be labelled estimates, not Google rankings or traffic.
+Existing merchant identity, subscriptions, profile audits and content records are not recreated or overwritten.
 
 ## Delivery slices
 
 ### WI-0 — Baseline and isolation
-- [x] Verify repository, active branch, stack, existing audit model and owner/merchant boundaries.
-- [x] Create isolated workstream branch from the active milestone branch.
-- [x] Record this integration and safety plan.
-- [x] Inspect existing owner, merchant, database and CI conventions before implementation.
+- [x] Verify repository, active branch, stack, audit model and owner/merchant boundaries.
+- [x] Create isolated branch from the active milestone branch.
+- [x] Record integration and security plan.
+- [x] Inspect owner, merchant, database and CI conventions.
 
 ### WI-1 — Safe scan foundation
-- Add URL normalization and SSRF-safe transport with pinned DNS.
-- Add bounded HTML retrieval and extraction for title, description, headings, canonical, robots directives, sitemap, links, image alt attributes and schema.
-- Add deterministic evidence-based scoring and severity rules.
-- Add unit tests for URL/IP/redirect protections and HTML extraction.
+- [x] Add URL normalization and DNS-pinned public HTTP(S) transport.
+- [x] Add bounded HTML extraction for SEO and crawlability signals.
+- [x] Add robots.txt and sitemap checks.
+- [x] Add deterministic preliminary scoring and severity-labelled findings.
+- [x] Add URL/SSRF input guard tests.
+- [ ] Execute unit tests, lint and TypeScript checks.
+- [ ] Add integration tests for redirects, mixed DNS answers, DNS rebinding resistance and internal-link failures.
+- [ ] Review IP range coverage and transport implementation before accepting security.
 
 ### WI-2 — Persistence and scan APIs
-- Add Drizzle schema and additive SQL migration.
-- Add owner-only prospect scan endpoints and membership-scoped merchant scan endpoints.
-- Persist immutable scan snapshots and failures.
-- Add scan history and repeat-scan comparisons.
+- [x] Add Drizzle schema and additive SQL migration.
+- [x] Add owner-only prospect scan API with same-origin validation and persistent per-owner throttling.
+- [x] Persist scan snapshots, page evidence and failed scan records.
+- [x] Add owner dashboard scan history and prospect list.
+- [ ] Add membership-scoped merchant scan API and merchant workspace integration.
+- [ ] Add repeat-scan comparisons and before/after history.
+- [ ] Verify migration on a dedicated development database.
 
 ### WI-3 — Website Intelligence UI
-- Add merchant Website Intelligence view.
-- Add owner prospect scanner and pipeline.
-- Add issue breakdown, recommendations, scan history and competitor comparisons.
-- Keep all views responsive and consistent with the existing design system.
+- [x] Add initial owner prospect scanner and findings view.
+- [x] Add initial prospect list and scan history.
+- [ ] Add full prospect status pipeline and outreach activity tracking.
+- [ ] Add competitor management and comparable audit screens.
+- [ ] Add recommendations mapped to services and evidence.
+- [ ] Complete responsive visual and accessibility QA.
 
 ### WI-4 — Integrations and reporting
-- Add PageSpeed Insights integration when a key is configured; otherwise clearly show unavailable.
-- Add Google Search Console OAuth only with explicit owner/merchant authorisation and secure token storage.
-- Add evidence-grounded proposal generation using the configured AI provider.
-- Add branded PDF report generation with a tested server-side implementation.
+- [ ] Add optional PageSpeed Insights integration; keep credentials server-side and show unavailable when not configured.
+- [ ] Add Google Search Console OAuth only after explicit account authorisation and secure token storage.
+- [ ] Display verified Search Console metrics separately from crawl estimates.
+- [ ] Add evidence-grounded personalised proposals using the configured AI provider.
+- [ ] Add branded PDF report generation and scan-to-scan score tracking.
 
 ### WI-5 — QA and controlled integration
-- Run lint, typecheck, build and targeted tests.
-- Verify SSRF protections, tenant isolation, owner-only prospect access and scan limits.
-- Verify no regressions in existing visibility audits, authentication, onboarding or content studio.
-- Reconcile changes made to the active milestone branch after this branch was created.
-- Merge only after both workstreams are reviewed and user approval is obtained.
+- [ ] Run lint, typecheck, build and targeted tests with recorded evidence.
+- [ ] Verify SSRF protections, tenant isolation, owner-only prospect access and rate limits.
+- [ ] Verify no regressions in profile audits, authentication, onboarding and content studio.
+- [ ] Reconcile changes made to the active milestone branch after branch creation.
+- [ ] Integrate only after both workstreams are reviewed and explicit approval is received.
 
 ## Acceptance rules
 
-- No feature is marked complete without test evidence.
-- A scan score must be reproducible from stored evidence and a documented scoring version.
-- Distinguish profile completeness, crawl-based SEO/technical checks, PageSpeed field/lab data and Search Console verified data.
-- Never fabricate ranking, traffic, impressions, conversions or competitor performance.
-- No automated outreach.
-- No production deployment or preview deployment without explicit user approval.
-\n\n## Execution log\n\n- 2026-12-12: Created isolated branch from `feat/elevate-milestones-3-5`; added scanner service, owner scan API, owner dashboard, additive migration, and URL security tests.\n- Automated execution evidence is not yet available: the GitHub Actions workflow-run lookup returned no runs for the branch commit. The commit status currently reports a Vercel `build-rate-limit` failure; no Vercel deployment was invoked by the implementation work. Treat lint, typecheck, build, browser tests and live scan tests as pending until verified.\n- The initial crawler is deliberately limited to five pages and checks basic HTML/robots/sitemap signals. It does not yet measure mobile rendering, Core Web Vitals, Google Search Console data, Google rankings, real search traffic, PDF reports, competitor comparisons, or proposal generation.\n
+- No feature is complete without test evidence.
+- Store scan version and evidence so scores can be reproduced.
+- Distinguish profile completeness, crawl-based checks, PageSpeed lab/field metrics and verified Search Console data.
+- Never fabricate Google rankings, traffic, impressions, clicks, conversions or competitor performance.
+- Never contact a prospect automatically.
+- No preview or production deployment without explicit approval.
+
+## Execution log
+
+- 2026-12-12: Created isolated branch from \`feat/elevate-milestones-3-5\`.
+- 2026-12-12: Added initial scanner, owner scan API, owner dashboard, additive database migration and URL safety tests.
+- The GitHub Actions workflow-run lookup returned no runs for the inspected branch commit. The latest inspected commit status reported a Vercel \`build-rate-limit\` failure. No Vercel deployment command was invoked; successful preview or production deployment is not evidenced by the available status result.
+- Lint, typecheck, build, browser tests, migration execution and live website scans remain unverified. Do not mark this workstream accepted until those checks are run and recorded.
