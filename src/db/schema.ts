@@ -291,3 +291,22 @@ export const trackingEvents = pgTable("tracking_events", {
   index("tracking_events_site_time_idx").on(table.siteId, table.occurredAt),
   index("tracking_events_site_session_idx").on(table.siteId, table.sessionHash),
 ]);
+
+
+/** Persisted public website intelligence snapshots; owner-created prospect audits. */
+export const websiteAudits = pgTable("website_audits", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").references(() => businesses.id, { onDelete: "set null" }),
+  prospectName: varchar("prospect_name", { length: 180 }),
+  websiteUrl: text("website_url").notNull(),
+  finalUrl: text("final_url"),
+  score: integer("score").notNull(),
+  httpStatus: integer("http_status"),
+  responseTimeMs: integer("response_time_ms"),
+  result: jsonb("result").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("website_audits_owner_created_idx").on(table.ownerUserId, table.createdAt),
+  index("website_audits_business_created_idx").on(table.businessId, table.createdAt),
+]);
