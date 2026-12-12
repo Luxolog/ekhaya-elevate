@@ -310,3 +310,78 @@ export const websiteAudits = pgTable("website_audits", {
   index("website_audits_owner_created_idx").on(table.ownerUserId, table.createdAt),
   index("website_audits_business_created_idx").on(table.businessId, table.createdAt),
 ]);
+
+
+/** Owner-managed sales prospects; deliberately separate from registered merchant businesses. */
+export const websiteProspects = pgTable("website_prospects", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 180 }).notNull(),
+  websiteUrl: text("website_url"),
+  normalizedDomain: varchar("normalized_domain", { length: 253 }),
+  email: varchar("email", { length: 254 }),
+  phone: varchar("phone", { length: 40 }),
+  whatsapp: varchar("whatsapp", { length: 40 }),
+  industry: varchar("industry", { length: 120 }),
+  location: varchar("location", { length: 180 }),
+  contactPerson: varchar("contact_person", { length: 160 }),
+  stage: varchar("stage", { length: 32 }).default("new_lead").notNull(),
+  leadSource: varchar("lead_source", { length: 80 }),
+  estimatedValue: numeric("estimated_value", { precision: 12, scale: 2 }),
+  notes: text("notes"),
+  lastContactAt: timestamp("last_contact_at", { withTimezone: true }),
+  nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true }),
+  convertedBusinessId: uuid("converted_business_id").references(() => businesses.id, { onDelete: "set null" }),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  ...timestamps,
+}, (table) => [
+  index("website_prospects_owner_stage_idx").on(table.ownerUserId, table.stage, table.createdAt),
+  index("website_prospects_owner_domain_idx").on(table.ownerUserId, table.normalizedDomain),
+  index("website_prospects_followup_idx").on(table.ownerUserId, table.nextFollowUpAt),
+]);
+
+/** Immutable audit snapshots are associated with prospects through this junction. */
+export const prospectAudits = pgTable("prospect_audits", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  prospectId: uuid("prospect_id").notNull().references(() => websiteProspects.id, { onDelete: "cascade" }),
+  auditId: uuid("audit_id").notNull().references(() => websiteAudits.id, { onDelete: "cascade" }),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  uniqueIndex("prospect_audits_prospect_audit_uidx").on(table.prospectId, table.auditId),
+  index("prospect_audits_owner_prospect_idx").on(table.ownerUserId, table.prospectId),
+]);
+
+/** Append-only timeline for prospect contacts, notes, follow-ups and stage changes. */
+export const prospectActivities = pgTable("prospect_activities", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  prospectId: uuid("prospect_id").notNull().references(() => websiteProspects.id, { onDelete: "cascade" }),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  actorUserId: uuid("actor_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  activityType: varchar("activity_type", { length: 32 }).notNull(),
+  title: varchar("title", { length: 180 }).notNull(),
+  body: text("body"),
+  dueAt: timestamp("due_at", { withTimezone: true }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  index("prospect_activities_owner_prospect_idx").on(table.ownerUserId, table.prospectId, table.createdAt),
+  index("prospect_activities_due_idx").on(table.ownerUserId, table.dueAt, table.completedAt),
+]);
+
+/** Proposed services and owner-entered pricing for each prospect opportunity. */
+export const prospectServices = pgTable("prospect_services", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  prospectId: uuid("prospect_id").notNull().references(() => websiteProspects.id, { onDelete: "cascade" }),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  serviceName: varchar("service_name", { length: 160 }).notNull(),
+  description: text("description"),
+  proposedPrice: numeric("proposed_price", { precision: 12, scale: 2 }),
+  currency: varchar("currency", { length: 3 }).default("ZAR").notNull(),
+  status: varchar("status", { length: 24 }).default("proposed").notNull(),
+  createdAt: timestamps.createdAt,
+  updatedAt: timestamps.updatedAt,
+}, (table) => [
+  index("prospect_services_owner_prospect_idx").on(table.ownerUserId, table.prospectId),
+]);
