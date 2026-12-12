@@ -65,6 +65,20 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
     }
   }
 
+  async function regenerateVerification(site: Site) {
+    setUpdatingSiteId(site.id);
+    setMessage("");
+    try {
+      const response = await fetch("/elevate/api/tracking/sites/" + encodeURIComponent(site.id) + "/verification/", { method: "POST", headers: { "Content-Type": "application/json" } });
+      const data = await response.json();
+      if (!response.ok) { setMessage(data.error || "Could not generate verification instructions."); return; }
+      setVerification({ siteId: site.id, token: data.verification.dns.value.split("=").slice(1).join("="), dns: data.verification.dns, html: data.verification.html, expiresAt: data.verification.expiresAt });
+      setMessage("New domain verification instructions generated.");
+      await loadSites();
+    } catch { setMessage("Could not connect to Ekhaya Elevate."); }
+    finally { setUpdatingSiteId(null); }
+  }
+
   async function verifySite(method: "dns_txt" | "html_file") {\n    if (!verification) return;\n    setUpdatingSiteId(verification.siteId);\n    setMessage("");\n    try {\n      const response = await fetch("/elevate/api/tracking/sites/" + encodeURIComponent(verification.siteId) + "/verify/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ method, token: verification.token }) });\n      const data = await response.json();\n      if (!response.ok) { setMessage(data.error || "Domain verification failed."); return; }\n      setMessage("Domain ownership verified. Tracking can now be installed, subject to visitor consent.");\n      setVerification(null);\n      await loadSites();\n    } catch { setMessage("Could not connect to Ekhaya Elevate."); }\n    finally { setUpdatingSiteId(null); }\n  }\n\n  async function updateSiteStatus(site: Site) {
     const nextStatus = site.status === "active" ? "paused" : "active";
     setUpdatingSiteId(site.id);
@@ -121,7 +135,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
           <label>Install on the verified website<textarea readOnly rows={2} value={snippet(site)} onFocus={(event) => event.currentTarget.select()} /></label>
           <div className="tracking-site-actions"><button className="auth-button workspace-secondary" type="button" onClick={() => void copy(snippet(site))}>Copy tracking snippet</button><button className="auth-button workspace-secondary" type="button" disabled={updatingSiteId === site.id} onClick={() => void updateSiteStatus(site)}>{updatingSiteId === site.id ? "Updating…" : site.status === "active" ? "Pause tracking" : "Resume tracking"}</button></div>
           <small>After adding the script, connect your website&apos;s consent banner to <code>window.EkhayaAnalyticsConsent.grant()</code> and <code>window.EkhayaAnalyticsConsent.revoke()</code>.</small>
-        </> : <small>Domain ownership is not verified. Tracking and installation are disabled until verification succeeds.</small>}
+        </> : <><small>Domain ownership is not verified. Tracking and installation are disabled until verification succeeds.</small><button className="auth-button workspace-secondary" type="button" disabled={updatingSiteId === site.id} onClick={() => void regenerateVerification(site)}>{updatingSiteId === site.id ? "Preparing…" : "Show verification instructions"}</button></>}
         {site.status === "paused" && <small>Tracking is paused. The collector will reject new events until tracking is resumed.</small>}
       </article>) : <p className="workspace-muted">No tracking sites have been added yet.</p>}
     </div>
