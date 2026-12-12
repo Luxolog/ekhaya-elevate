@@ -15,6 +15,8 @@ type Draft = {
 
 export default function ContentStudio({ businessId, initialDrafts }: { businessId: string; initialDrafts: Draft[] }) {
   const [drafts, setDrafts] = useState(initialDrafts);
+  const [hasMore, setHasMore] = useState(initialDrafts.length >= 10);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [contentType, setContentType] = useState("social_post");
   const [channel, setChannel] = useState("instagram");
   const [brief, setBrief] = useState("");
@@ -43,6 +45,21 @@ export default function ContentStudio({ businessId, initialDrafts }: { businessI
       setMessage(error instanceof Error ? error.message : "Could not generate a draft.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function loadOlderDrafts() {
+    setLoadingHistory(true);
+    try {
+      const response = await fetch("/elevate/api/businesses/" + businessId + "/content/?limit=10&offset=" + drafts.length);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load draft history.");
+      setDrafts((current) => [...current, ...(data.drafts as Draft[])]);
+      setHasMore(Boolean(data.hasMore));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not load draft history.");
+    } finally {
+      setLoadingHistory(false);
     }
   }
 
@@ -139,6 +156,7 @@ export default function ContentStudio({ businessId, initialDrafts }: { businessI
           </article>
         )) : <p className="workspace-muted">No content drafts yet. Add your AI provider settings to enable draft generation.</p>}
       </div>
+      {hasMore && <button className="auth-button workspace-secondary" type="button" onClick={loadOlderDrafts} disabled={loadingHistory || busy}>{loadingHistory ? "Loading history…" : "Load older drafts"}</button>}
     </section>
   );
 }

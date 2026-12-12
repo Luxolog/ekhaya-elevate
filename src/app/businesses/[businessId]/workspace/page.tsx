@@ -51,6 +51,8 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
     completenessScore: businessProfiles.completenessScore,
     subscriptionStatus: subscriptions.status,
     trialEndsAt: subscriptions.trialEndsAt,
+    activatedAt: subscriptions.activatedAt,
+    nextBillingDate: subscriptions.nextBillingDate,
   }).from(businessMemberships)
     .innerJoin(businesses, eq(businesses.id, businessMemberships.businessId))
     .innerJoin(businessProfiles, eq(businessProfiles.businessId, businesses.id))
@@ -156,6 +158,8 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
             <span>Trial ends</span>
             <strong>{formatDate(business.trialEndsAt)}</strong>
             {business.subscriptionStatus === "trialing" && <><span>Days remaining</span><strong>{trialDaysRemaining}</strong></>}
+            <span>Payment status</span><strong>{business.activatedAt ? "Activation recorded" : "Not paid / not activated"}</strong>
+            <span>Next renewal</span><strong>{business.nextBillingDate ? formatDate(business.nextBillingDate) : "Not scheduled"}</strong>
           </div>
           {!subscriptionAccess.allowed && <p className="workspace-disclaimer">Your trial or subscription is not currently active. Your saved business information and previous drafts remain available, but new audits, recommendation updates and AI draft actions are paused until access is restored.</p>}
           {subscriptionAccess.allowed && business.subscriptionStatus === "trialing" && <p className="workspace-muted">Your trial is active. Payment processing is not connected, so no payment has been taken.</p>}

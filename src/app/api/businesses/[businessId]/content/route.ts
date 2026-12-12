@@ -42,6 +42,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bus
   if (!await hasMembership(user.id, businessId)) return NextResponse.json({ error: "Business not found." }, { status: 404 });
   const requestedLimit = Number(request.nextUrl.searchParams.get("limit") || "10");
   const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(20, Math.floor(requestedLimit))) : 10;
+  const requestedOffset = Number(request.nextUrl.searchParams.get("offset") || "0");
+  const offset = Number.isFinite(requestedOffset) ? Math.max(0, Math.min(10000, Math.floor(requestedOffset))) : 0;
   const drafts = await getDb().select({
     id: generatedContent.id,
     contentType: generatedContent.contentType,
@@ -54,8 +56,9 @@ export async function GET(request: NextRequest, context: { params: Promise<{ bus
   }).from(generatedContent)
     .where(eq(generatedContent.businessId, businessId))
     .orderBy(desc(generatedContent.createdAt))
-    .limit(limit);
-  return NextResponse.json({ drafts });
+    .limit(limit + 1).offset(offset);
+  const hasMore = drafts.length > limit;
+  return NextResponse.json({ drafts: drafts.slice(0, limit), hasMore, nextOffset: offset + Math.min(limit, drafts.length) });
 }
 
 export async function POST(request: NextRequest, context: { params: Promise<{ businessId: string }> }) {
