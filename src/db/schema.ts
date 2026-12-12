@@ -242,3 +242,12 @@ export const businessMemberships = pgTable("business_memberships", {
   index("business_memberships_user_idx").on(table.userId, table.createdAt),
   index("business_memberships_business_role_idx").on(table.businessId, table.role),
 ]);
+
+
+/** Persistent request throttling shared across serverless instances. */
+export const authRateLimits = pgTable("auth_rate_limits", {
+  keyHash: varchar("key_hash", { length: 64 }).primaryKey(),
+  windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").default(1).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("auth_rate_limits_window_idx").on(table.windowStartedAt)]);
