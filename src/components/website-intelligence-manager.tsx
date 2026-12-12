@@ -12,6 +12,7 @@ type DevicePerformance = {
   strategy: "mobile" | "desktop"; performanceScore: number | null;
   firstContentfulPaint: Metric; largestContentfulPaint: Metric;
   cumulativeLayoutShift: Metric; interactionToNextPaint: Metric;
+  fieldLargestContentfulPaint: Metric; fieldCumulativeLayoutShift: Metric;
   totalBlockingTime: Metric; speedIndex: Metric;
   fieldDataAvailable: boolean; fieldDataLevel: string;
   opportunities: { title: string; description: string; savings: string | null }[];
@@ -144,7 +145,7 @@ export default function WebsiteIntelligenceManager() {
                 <strong>{result.performanceScore === null ? "Unavailable" : result.performanceScore + "/100"}</strong>
                 <span>{device === "mobile" ? "Mobile" : "Desktop"} Lighthouse performance score</span>
                 <p className="workspace-muted">LCP {result.largestContentfulPaint.displayValue || "Unavailable"} · CLS {result.cumulativeLayoutShift.displayValue || "Unavailable"} · TBT {result.totalBlockingTime.displayValue || "Unavailable"}</p>
-                <p className="workspace-muted">INP field data: {result.interactionToNextPaint.displayValue || "Unavailable"} ({result.fieldDataLevel})</p>
+                <p className="workspace-muted">Field Core Web Vitals ({result.fieldDataLevel}): LCP {result.fieldLargestContentfulPaint.displayValue || "Unavailable"} · CLS {result.fieldCumulativeLayoutShift.displayValue || "Unavailable"} · INP {result.interactionToNextPaint.displayValue || "Unavailable"}</p>
               </article>;
             })}
           </div>
