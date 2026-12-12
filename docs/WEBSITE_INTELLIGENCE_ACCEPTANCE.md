@@ -67,3 +67,13 @@ An image with an explicitly present empty `alt=""` attribute is treated as inten
 - Optional API key environment variable: `GOOGLE_PAGESPEED_API_KEY`. The API documentation permits requests without a key but recommends a key for frequent automated use. No key is required to compile or deploy this feature.
 - Google currently documents PSI field data as CrUX data and has announced that real-world CrUX data in the PSI API is planned for discontinuation; if/when removed, a direct CrUX API integration will be needed for field metrics. Lab results remain separately labelled. See Google's [PageSpeed API getting started guide](https://developers.google.com/speed/docs/insights/v5/get-started/) and [PSI methodology](https://developers.google.com/speed/docs/insights/v5/about).
 - No paid third-party provider was added. No production deployment was performed.
+
+
+## WI-3 — Client-ready reports
+- Generate an immutable, versioned report from the latest audit linked to the prospect, the latest saved performance snapshot for that exact audit (when available), prospect details and proposed services.
+- Show mobile and desktop Lighthouse evidence separately; display field LCP, CLS and INP only when stored provider data exists.
+- Keep audit observations, lab measurements, field measurements and unavailable data clearly distinguished.
+- Reports are owner-authenticated and can be printed or saved as PDF from the browser. They are not public share links and must not expose prospect data to unauthenticated visitors.
+- Generating a new report creates a new version; older report snapshots remain unchanged.
+- Automated tests verify that report snapshots deep-copy performance, audit, prospect and service evidence.
+- No live traffic, revenue, ranking or conversion claims are added without authorized data sources.
