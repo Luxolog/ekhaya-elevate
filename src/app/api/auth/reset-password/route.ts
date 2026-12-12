@@ -4,12 +4,14 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { authSessions, passwordResetTokens, users } from "@/db/schema";
+import { sameOrigin } from "@/lib/security";
 import { hashToken } from "@/lib/auth";
 
 export const runtime = "nodejs";
 const schema = z.object({ token: z.string().min(20), password: z.string().min(12).max(128) });
 
 export async function POST(request: NextRequest) {
+  if (!(await sameOrigin(request))) return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
   try {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "The reset link is invalid or the new password does not meet the requirements." }, { status: 400 });
