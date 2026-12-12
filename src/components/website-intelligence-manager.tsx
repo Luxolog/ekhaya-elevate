@@ -12,6 +12,8 @@ type Detail = {
   responseTimeMs: number; score: number; title: string | null; description: string | null;
   robotsTxt: string; sitemap: string; internalLinks: number; externalLinks: number;
   imageCount: number; imagesMissingAlt: number; findings: Finding[];
+  pagesScanned: number;
+  pages: { url: string; status: number; title: string | null; description: string | null; h1Count: number; h2Count: number; imageCount: number; imagesMissingAlt: number; internalLinks: number; externalLinks: number }[];
 };
 
 export default function WebsiteIntelligenceManager() {
@@ -75,7 +77,7 @@ export default function WebsiteIntelligenceManager() {
         <article><strong>{selected.imagesMissingAlt}/{selected.imageCount}</strong><span>Images missing alt</span></article>
         <article><strong>{selected.robotsTxt} / {selected.sitemap}</strong><span>Robots / sitemap</span></article>
       </div>
-      <h3>Prioritised findings</h3>
+      <h3>Pages inspected ({selected.pagesScanned}/5)</h3>\n      <p className="workspace-muted">Only same-origin HTML pages are included. Each page is fetched with the public-address and redirect safety checks.</p>\n      {selected.pages?.map((page,i)=><article className="tracking-site-card" key={page.url}>\n        <div><strong>{i + 1}. {page.title || "Untitled page"}</strong><span>HTTP {page.status}</span></div>\n        <p>{page.url}</p>\n        <p className="workspace-muted">{page.h1Count} H1 · {page.h2Count} H2 · {page.imageCount} images ({page.imagesMissingAlt} missing alt) · {page.internalLinks} internal links · {page.externalLinks} external links</p>\n      </article>)}\n      <h3>Prioritised findings</h3>
       {selected.findings.length ? selected.findings.map((finding,i)=><article className="tracking-site-card" key={i}>
         <div><strong>{finding.title}</strong><span>{finding.category} · {finding.severity.toUpperCase()}</span></div><p>{finding.detail}</p>
       </article>) : <p>No issues were detected by the checks included in this scan.</p>}
