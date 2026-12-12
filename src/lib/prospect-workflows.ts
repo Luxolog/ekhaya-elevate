@@ -25,7 +25,7 @@ export function matchesProspectBusinessDomain(websiteUrl: string | null | undefi
     try {
       const url = new URL(value.includes("://") ? value : "https://" + value);
       if (!["http:", "https:"].includes(url.protocol) || !url.hostname) return null;
-      return url.hostname.toLowerCase().replace(/^www\\./, "");
+      return url.hostname.toLowerCase().replace(/^www\./, "");
     } catch {
       return null;
     }
