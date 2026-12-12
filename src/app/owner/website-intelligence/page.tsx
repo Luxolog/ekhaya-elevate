@@ -9,7 +9,7 @@ export default async function WebsiteIntelligencePage() {
   return <main className="workspace-shell">
     <header className="workspace-topbar">
       <Link className="auth-brand" href="/">ekhaya<span>elevate</span></Link>
-      <nav><Link className="auth-link" href="/owner/">Owner overview</Link><Link className="auth-link" href="/owner/prospects/">Prospects</Link><Link className="auth-link" href="/owner/analytics/">Website analytics</Link></nav>
+      <nav><Link className="auth-link" href="/owner/">Owner overview</Link><Link className="auth-link" href="/owner/prospects/">Prospects</Link><Link className="auth-link" href="/owner/analytics/">Website analytics</Link><Link className="auth-link" href="/owner/competitor-intelligence/">Competitor Intelligence</Link></nav>
     </header>
     <section className="workspace-hero">
       <div><p className="auth-eyebrow">EKHAYA ELEVATE · WEBSITE INTELLIGENCE</p><h1>Website Intelligence</h1><p>Turn public website evidence into a practical prospect conversation. Scan, review findings and retain an audit history.</p></div>
