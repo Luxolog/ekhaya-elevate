@@ -35,5 +35,7 @@ jobs:
         run: npm run typecheck
       - name: Website audit security tests
         run: npm run test:security
+      - name: Prospect pipeline tests
+        run: npm run test:prospects
       - name: Production build
         run: npm run build
