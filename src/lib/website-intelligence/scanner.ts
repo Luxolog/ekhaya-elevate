@@ -42,7 +42,7 @@ function isPublicAddress(address: string): boolean {
     if (value === "::" || value === "::1" || value.startsWith("::ffff:")) return false;
     const first = parseInt(value.split(":")[0] || "0", 16);
     if (!Number.isFinite(first) || first < 0x2000 || first > 0x3fff) return false;
-    if (value.startsWith("2001:db8:") || value.startsWith("2002:")) return false;
+    if (value.startsWith("2001:db8:") || value.startsWith("2001:0:") || value.startsWith("2001:10:") || value.startsWith("2001:20:") || value.startsWith("2002:")) return false;
     return true;
   }
   return false;
@@ -166,7 +166,11 @@ export async function runWebsiteScan(input: string): Promise<WebsiteScanResult> 
     try {
       const result = await safeGet(candidate);
       const type = String(result.headers["content-type"] || "").toLowerCase();
-      if (result.status >= 200 && result.status < 400 && (!type || type.includes("text/html") || type.includes("application/xhtml+xml"))) pages.push(analysePage(result.body, new URL(result.url), result.status));
+      if (result.status >= 200 && result.status < 400 && (!type || type.includes("text/html") || type.includes("application/xhtml+xml"))) {
+        pages.push(analysePage(result.body, new URL(result.url), result.status));
+      } else if (result.status >= 400) {
+        pages.push({ url: result.url, status: result.status, title: null, metaDescription: null, h1Count: 0, h2Count: 0, imageCount: 0, imagesMissingAlt: 0, canonical: null, robots: null, hasStructuredData: false, internalLinks: [], textLength: 0 });
+      }
     } catch {
       pages.push({ url: link, status: 0, title: null, metaDescription: null, h1Count: 0, h2Count: 0, imageCount: 0, imagesMissingAlt: 0, canonical: null, robots: null, hasStructuredData: false, internalLinks: [], textLength: 0 });
     }
