@@ -7,7 +7,7 @@ import { getCurrentUser, hashToken } from "@/lib/auth";
 import { allowAttempt, sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
-const schema = z.object({ challengeId: z.uuid(), code: z.string().regex(/^\\d{6}$/) });
+const schema = z.object({ challengeId: z.uuid(), code: z.string().regex(/^\d{6}$/) });
 
 export async function POST(request: NextRequest) {
   if (!(await sameOrigin(request))) return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
