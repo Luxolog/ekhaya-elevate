@@ -25,7 +25,7 @@ async function ownerOnly() {
 }
 const createSchema = z.object({
   name:z.string().trim().min(1).max(180),
-  websiteUrl:z.string().trim().max(2048).nullable().optional(),
+  websiteUrl:z.string().trim().url().max(2048).nullable().optional(),
   email:z.string().trim().email().max(254).nullable().optional(),
   phone:z.string().trim().max(40).nullable().optional(),
   whatsapp:z.string().trim().max(40).nullable().optional(),
