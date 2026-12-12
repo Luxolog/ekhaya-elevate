@@ -60,3 +60,7 @@ Do not grant owner access based on a name, a form field or an unverified email. 
 ## Ekhaya email sender
 
 Elevate uses the existing Ekhaya Technologies sender identity: `Ekhaya Technologies <hello@ekhayatech.co.za>`. Configure the SMTP host, port, username and password for the already-established Ekhaya email service in the development environment. Do not create a separate mailbox for Elevate. The sender address must be authorised by that mail service.
+
+## AI content drafting
+
+The content studio uses a server-side OpenAI-compatible chat-completions endpoint. Configure `AI_API_URL`, `AI_API_KEY` and `AI_MODEL` in the development environment secret store. The endpoint must use HTTPS. Never expose the key to the browser or commit it. If these settings are absent, the content studio remains visible but draft generation is disabled. Generated content is saved as a draft; approval does not publish it to any external platform.

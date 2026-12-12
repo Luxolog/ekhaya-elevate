@@ -37,7 +37,7 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ b
     <EditBusinessForm business={{
       id: business.id, name: business.name, category: business.category || "", industry: business.industry || "",
       description: business.description || "", positioningStatement: business.positioningStatement || "",
-      servicesText: (business.services || []).join("\n"), keywordsText: (business.keywords || []).join("\\n"),
+      servicesText: (business.services || []).join("\n"), keywordsText: (business.keywords || []).join("\n"),
       socialBio: business.socialBio || "", seoTitle: business.seoTitle || "", seoDescription: business.seoDescription || "",
       websiteUrl: business.websiteUrl || "", email: business.email || "",
       phone: business.phone || "", whatsapp: business.whatsapp || "", province: business.province || "",

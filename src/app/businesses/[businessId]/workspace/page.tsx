@@ -4,6 +4,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   auditRecommendations,
+  generatedContent,
   businesses,
   businessMemberships,
   businessProfiles,
@@ -12,6 +13,7 @@ import {
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { runVisibilityAuditAction, updateRecommendationAction } from "./actions";
+import ContentStudio from "./content-studio";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,19 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
       .where(eq(auditRecommendations.auditId, latestAudit.id))
       .orderBy(desc(auditRecommendations.createdAt))
     : [];
+  const drafts = await getDb().select({
+    id: generatedContent.id,
+    contentType: generatedContent.contentType,
+    title: generatedContent.title,
+    body: generatedContent.body,
+    channel: generatedContent.channel,
+    status: generatedContent.status,
+    approvedAt: generatedContent.approvedAt,
+    createdAt: generatedContent.createdAt,
+  }).from(generatedContent)
+    .where(eq(generatedContent.businessId, businessId))
+    .orderBy(desc(generatedContent.createdAt))
+    .limit(10);
   const evidence = (latestAudit?.evidence || {}) as Record<string, unknown>;
   const signals = Array.isArray(evidence.signals)
     ? evidence.signals as Array<{ key: string; label: string; weight: number; earned: number; complete: boolean; detail: string }>
@@ -154,6 +169,12 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
             ))}
           </div> : <p className="workspace-muted">No outstanding recommendations from the latest review. Run another review after updating your profile.</p>}
       </section>
+
+      <ContentStudio businessId={businessId} initialDrafts={drafts.map((draft) => ({
+        ...draft,
+        createdAt: draft.createdAt.toISOString(),
+        approvedAt: draft.approvedAt?.toISOString() || null,
+      }))} />
 
       {latestAudit && <section className="workspace-summary-grid">
         <article className="workspace-panel">
