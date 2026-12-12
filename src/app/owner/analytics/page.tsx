@@ -28,7 +28,7 @@ export default async function OwnerAnalyticsPage({ searchParams }: { searchParam
     const end = dateOnly(params.to);
     until = end ? new Date(end.getTime() + 86400000) : null;
   }
-  const eventFilters = [eq(trackingSites.ownerUserId, user.id), ...(since ? [gte(trackingEvents.occurredAt, since)] : []), ...(until ? [lt(trackingEvents.occurredAt, until)] : [])];
+  const eventFilters = [...(since ? [gte(trackingEvents.occurredAt, since)] : []), ...(until ? [lt(trackingEvents.occurredAt, until)] : [])];
   const prospectFilters = [eq(websiteProspects.ownerUserId, user.id), ...(since ? [gte(websiteProspects.createdAt, since)] : []), ...(until ? [lt(websiteProspects.createdAt, until)] : [])];
   const auditFilters = [eq(websiteAudits.ownerUserId, user.id), ...(since ? [gte(websiteAudits.createdAt, since)] : []), ...(until ? [lt(websiteAudits.createdAt, until)] : [])];
   const reportFilters = [eq(prospectReports.ownerUserId, user.id), ...(since ? [gte(prospectReports.createdAt, since)] : []), ...(until ? [lt(prospectReports.createdAt, until)] : [])];
@@ -38,7 +38,7 @@ export default async function OwnerAnalyticsPage({ searchParams }: { searchParam
       .from(trackingEvents).innerJoin(trackingSites, eq(trackingEvents.siteId, trackingSites.id)).where(and(...eventFilters)),
     db.select({ id: trackingSites.id, name: trackingSites.name, domain: trackingSites.domain, status: trackingSites.status, views: sql<number>`count(${trackingEvents.id})::int`, visitors: sql<number>`count(distinct ${trackingEvents.visitorHash})::int` })
       .from(trackingSites).leftJoin(trackingEvents, and(eq(trackingEvents.siteId, trackingSites.id), ...(since ? [gte(trackingEvents.occurredAt, since)] : []), ...(until ? [lt(trackingEvents.occurredAt, until)] : [])))
-      .where(eq(trackingSites.ownerUserId, user.id)).groupBy(trackingSites.id).orderBy(desc(sql`count(${trackingEvents.id})`)).limit(20),
+      .groupBy(trackingSites.id).orderBy(desc(sql`count(${trackingEvents.id})`)).limit(20),
     db.select({ path: trackingEvents.pagePath, views: sql<number>`count(*)::int` }).from(trackingEvents).innerJoin(trackingSites, eq(trackingEvents.siteId, trackingSites.id))
       .where(and(...eventFilters)).groupBy(trackingEvents.pagePath).orderBy(desc(sql`count(*)`)).limit(10),
     db.select({ source: trackingEvents.referrerHost, visits: sql<number>`count(*)::int` }).from(trackingEvents).innerJoin(trackingSites, eq(trackingEvents.siteId, trackingSites.id))
