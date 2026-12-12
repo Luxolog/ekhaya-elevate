@@ -399,3 +399,18 @@ export const prospectServices = pgTable("prospect_services", {
 }, (table) => [
   index("prospect_services_owner_prospect_idx").on(table.ownerUserId, table.prospectId),
 ]);
+
+/** Immutable owner-generated snapshots of prospect reports. */
+export const prospectReports = pgTable("prospect_reports", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  prospectId: uuid("prospect_id").notNull().references(() => websiteProspects.id, { onDelete: "cascade" }),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  auditId: uuid("audit_id").references(() => websiteAudits.id, { onDelete: "set null" }),
+  version: integer("version").notNull(),
+  title: varchar("title", { length: 220 }).notNull(),
+  snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("prospect_reports_owner_prospect_version_uidx").on(table.ownerUserId, table.prospectId, table.version),
+  index("prospect_reports_owner_prospect_created_idx").on(table.ownerUserId, table.prospectId, table.createdAt),
+]);
