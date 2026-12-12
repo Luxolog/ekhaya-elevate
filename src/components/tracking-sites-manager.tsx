@@ -34,7 +34,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [businessId]);
 
   useEffect(() => { void loadSites(); }, [loadSites]);
 
@@ -94,7 +94,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
         <div><strong>{site.name}</strong><span>{site.domain} · {site.status}</span></div>\n        <p>{site.views ?? 0} page views · {site.uniqueVisitors ?? 0} unique browsers in the last 30 days</p>
         <label>Install on the authorised website<textarea readOnly rows={2} value={snippet(site)} onFocus={(event) => event.currentTarget.select()} /></label>
         <button className="auth-button workspace-secondary" type="button" onClick={() => void copy(snippet(site))}>Copy tracking snippet</button>
-        <small>After adding the script, connect your website's consent banner to <code>window.EkhayaAnalyticsConsent.grant()</code> and <code>window.EkhayaAnalyticsConsent.revoke()</code>.</small>
+        <small>After adding the script, connect your website&apos;s consent banner to <code>window.EkhayaAnalyticsConsent.grant()</code> and <code>window.EkhayaAnalyticsConsent.revoke()</code>.</small>
       </article>) : <p className="workspace-muted">No tracking sites have been added yet.</p>}
     </div>
   </section>;
