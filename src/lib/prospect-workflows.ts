@@ -1,5 +1,3 @@
-import { normalizeProspectDomain } from "./prospect-domain";
-
 export function buildProspectReportSnapshot(input: {
   prospect: object;
   audit: object | null;
@@ -22,7 +20,17 @@ export function isProspectConversionEligible(stage: string, convertedBusinessId:
 }
 
 export function matchesProspectBusinessDomain(websiteUrl: string | null | undefined, businessWebsiteUrl: string | null | undefined) {
-  const prospectDomain = normalizeProspectDomain(websiteUrl);
-  const businessDomain = normalizeProspectDomain(businessWebsiteUrl);
+  const domainKey = (value: string | null | undefined) => {
+    if (!value) return null;
+    try {
+      const url = new URL(value.includes("://") ? value : "https://" + value);
+      if (!["http:", "https:"].includes(url.protocol) || !url.hostname) return null;
+      return url.hostname.toLowerCase().replace(/^www\\./, "");
+    } catch {
+      return null;
+    }
+  };
+  const prospectDomain = domainKey(websiteUrl);
+  const businessDomain = domainKey(businessWebsiteUrl);
   return Boolean(prospectDomain && businessDomain && prospectDomain === businessDomain);
 }
