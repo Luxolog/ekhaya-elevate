@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isBlockedAddress, sameOriginPageCandidates } from "../src/lib/website-audit.ts";
+import { countImagesMissingAlt, isBlockedAddress, sameOriginPageCandidates } from "../src/lib/website-audit.ts";
 
 test("blocks IPv4 loopback, private, link-local and special-purpose ranges", () => {
   const blocked = [
@@ -57,4 +57,9 @@ test("limits page candidates to unique same-origin URLs and strips fragments", (
 test("ignores malformed links and rejects non-web protocols", () => {
   const html = '<a href="javascript:alert(1)">bad</a><a href="mailto:test@example.com">mail</a><a href="http://[">malformed</a><a href="/valid">valid</a>';
   assert.deepEqual(sameOriginPageCandidates(html, "https://example.com"), ["https://example.com/valid"]);
+});
+
+test("treats an empty alt attribute as intentional decorative text", () => {
+  const html = '<img src="decorative.svg" alt=""><img src="meaningful.png" alt="A product"><img src="missing.png">';
+  assert.equal(countImagesMissingAlt(html), 1);
 });
