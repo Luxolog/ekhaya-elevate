@@ -1,6 +1,7 @@
 export function buildProspectReportSnapshot(input: {
   prospect: object;
   audit: object | null;
+  performance: object | null;
   services: object[];
   capturedAt?: Date;
 }) {
@@ -9,9 +10,10 @@ export function buildProspectReportSnapshot(input: {
     capturedAt: (input.capturedAt ?? new Date()).toISOString(),
     prospect: input.prospect,
     audit: input.audit,
+    performance: input.performance,
     services: input.services,
     currency: "ZAR",
-    reportFormat: "ekhaya-elevate-prospect-report-v1",
+    reportFormat: "ekhaya-elevate-prospect-report-v2",
   });
 }
 
