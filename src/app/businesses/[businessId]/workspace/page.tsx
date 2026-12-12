@@ -12,7 +12,6 @@ import {
   visibilityAudits,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { getBusinessSubscriptionAccess } from "@/lib/subscription";
 import { runVisibilityAuditAction, updateRecommendationAction } from "./actions";
 import ContentStudio from "./content-studio";
 
@@ -57,10 +56,6 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
 
   const business = rows[0];
   if (!business) notFound();
-  const subscriptionAccess = await getBusinessSubscriptionAccess(businessId);
-  const trialDaysRemaining = business.trialEndsAt
-    ? Math.max(0, Math.ceil((business.trialEndsAt.getTime() - Date.now()) / 86400000))
-    : null;
 
   const audits = await getDb().select().from(visibilityAudits)
     .where(eq(visibilityAudits.businessId, businessId))
@@ -144,15 +139,13 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
 
         <article className="workspace-panel">
           <p className="workspace-kicker">SUBSCRIPTION</p>
-          <h2>{subscriptionAccess.allowed ? (business.subscriptionStatus === "trialing" ? "Trial active" : "Subscription active") : (business.subscriptionStatus || "No subscription")}</h2>
+          <h2>{business.subscriptionStatus || "No subscription"}</h2>
           <p className="workspace-muted">14-day trial · R199 once-off activation · R99 monthly.</p>
           <div className="workspace-trial">
             <span>Trial ends</span>
             <strong>{formatDate(business.trialEndsAt)}</strong>
-            {business.subscriptionStatus === "trialing" && <><span>Days remaining</span><strong>{trialDaysRemaining}</strong></>}
           </div>
-          {!subscriptionAccess.allowed && <p className="workspace-disclaimer">Your trial or subscription is not currently active. Your saved business information and previous drafts remain available, but new audits, recommendation updates and AI draft actions are paused until access is restored.</p>}
-          {subscriptionAccess.allowed && business.subscriptionStatus === "trialing" && <p className="workspace-muted">Your trial is active. Payment processing is not connected, so no payment has been taken.</p>}
+          <p className="workspace-muted">Payment collection and automated suspension are not enabled in this milestone.</p>
         </article>
       </section>
 

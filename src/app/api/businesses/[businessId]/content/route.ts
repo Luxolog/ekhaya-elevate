@@ -4,7 +4,6 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { activityLogs, businesses, businessMemberships, businessProfiles, generatedContent } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { getBusinessSubscriptionAccess } from "@/lib/subscription";
 import { allowAttempt, sameOrigin } from "@/lib/security";
 import { generateMarketingDraft } from "@/lib/ai";
 
@@ -65,8 +64,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ bu
 
   const { businessId } = await context.params;
   if (!await hasMembership(user.id, businessId)) return NextResponse.json({ error: "Business not found." }, { status: 404 });
-  const access = await getBusinessSubscriptionAccess(businessId);
-  if (!access.allowed) return NextResponse.json({ error: "Your trial or subscription is not active. Restore access to generate new marketing drafts." }, { status: 402 });
 
   if (!process.env.AI_API_URL || !process.env.AI_API_KEY || !process.env.AI_MODEL) {
     return NextResponse.json({ error: "AI drafting is not configured yet. Add the approved AI provider settings to the server environment." }, { status: 503 });

@@ -29,6 +29,7 @@ export default async function OwnerPage() {
       <div><strong>{item.merchantName}</strong><span>{item.merchantEmail}</span></div>
       <div><span>Account: {item.accountStatus} · Email: {item.emailVerifiedAt ? "Verified" : "Pending"}</span><span>Subscription: {item.subscriptionStatus || "Not created"}</span></div>
       <small>Created {new Date(item.createdAt).toLocaleDateString("en-ZA")}</small>
+      <Link className="auth-link" href={"/owner/businesses/" + item.businessId + "/"}>Inspect business workspace</Link>
     </article>) : <div className="dashboard-empty">No merchant businesses have been registered yet.</div>}
     <Link className="auth-link" href="/dashboard/">Back to merchant dashboard</Link>
   </section></main>;

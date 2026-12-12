@@ -4,7 +4,6 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { activityLogs, businessMemberships, generatedContent } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { getBusinessSubscriptionAccess } from "@/lib/subscription";
 import { sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -27,8 +26,6 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ b
       .where(and(eq(businessMemberships.businessId, businessId), eq(businessMemberships.userId, user.id)))
       .limit(1);
     if (!membership.length) return NextResponse.json({ error: "Business not found." }, { status: 404 });
-    const access = await getBusinessSubscriptionAccess(businessId);
-    if (!access.allowed) return NextResponse.json({ error: "Your trial or subscription is not active. Restore access to manage marketing drafts." }, { status: 402 });
 
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Choose approve or reject for this draft." }, { status: 400 });
