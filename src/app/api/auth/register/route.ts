@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { emailVerificationTokens, users } from "@/db/schema";
 import { createOpaqueToken, hashToken } from "@/lib/auth";
 import { sendVerificationEmail } from "@/lib/email";
@@ -22,16 +22,16 @@ export async function POST(request: NextRequest) {
     const fullName = parsed.data.fullName;
     const email = parsed.data.email.trim();
     const emailNormalized = email.toLowerCase();
-    const existing = await db.select({ id: users.id }).from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
+    const existing = await getDb().select({ id: users.id }).from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
     if (existing.length) return NextResponse.json({ error: "An account with this email already exists. Try signing in or contact support." }, { status: 409 });
     const passwordHash = await hash(parsed.data.password, 12);
-    const inserted = await db.insert(users).values({
+    const inserted = await getDb().insert(users).values({
       fullName, email, emailNormalized, passwordHash, status: "pending_verification", owner: false,
     }).returning({ id: users.id });
     const userId = inserted[0]?.id;
     if (!userId) throw new Error("Could not create the account.");
     const token = createOpaqueToken();
-    await db.insert(emailVerificationTokens).values({
+    await getDb().insert(emailVerificationTokens).values({
       userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
     try {
