@@ -39,7 +39,7 @@ export default async function ProspectReportPage({params}:{params:Promise<{id:st
    <h2>Proposed Ekhaya Elevate services</h2>
    {services.length?services.map(s=><section className="tracking-site-card" key={s.id}><strong>{s.serviceName}</strong><p>{s.description||"Scope to be confirmed"} · {s.proposedPrice?s.currency+" "+s.proposedPrice:"Price to be confirmed"} · {s.status}</p></section>):<p>No services have been proposed yet.</p>}
    <h2>Recommendations and next steps</h2>
-   <ol><li>Review the observed findings with the business owner.</li><li>Confirm the business's priorities and desired outcomes.</li><li>Agree scope, deliverables, timing and pricing before starting work.</li></ol>
+   <ol><li>Review the observed findings with the business owner.</li><li>Confirm the business priorities and desired outcomes.</li><li>Agree scope, deliverables, timing and pricing before starting work.</li></ol>
    <h2>Evidence classifications and limitations</h2>
    <p><strong>Observed:</strong> values directly present in the saved public website audit snapshot.</p>
    <p><strong>Measured:</strong> only measurements explicitly reported by the scanner, such as server response duration.</p>
