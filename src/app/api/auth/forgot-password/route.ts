@@ -5,15 +5,20 @@ import { getDb } from "@/db";
 import { passwordResetTokens, users } from "@/db/schema";
 import { createOpaqueToken, hashToken } from "@/lib/auth";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { allowAttempt, requestIp, sameOrigin } from "@/lib/security";
 
 export const runtime = "nodejs";
 const schema = z.object({ email: z.email().max(254) });
 
 export async function POST(request: NextRequest) {
+  if (!(await sameOrigin(request))) return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
   try {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
     const emailNormalized = parsed.data.email.trim().toLowerCase();
+    if (!(await allowAttempt("reset-ip:" + requestIp(request), 20)) || !(await allowAttempt("reset-email:" + emailNormalized, 5))) {
+      return NextResponse.json({ error: "Too many password reset requests. Please try again later." }, { status: 429 });
+    }
     const rows = await getDb().select({ id: users.id, email: users.email, status: users.status })
       .from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
     const user = rows[0];
