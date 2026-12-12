@@ -51,6 +51,7 @@ export default async function WebsiteIntelligencePage() {
           <span>Status: {scan.status} · Score: {scan.score === null ? "—" : scan.score + "/100"}</span>
           <small>{new Date(scan.createdAt).toLocaleString("en-ZA")}</small>
           {scan.summary && <p>{scan.summary}</p>}
+          {scan.status === "completed" && <Link className="auth-link" href={"/owner/website-intelligence/reports/" + scan.id + "/"}>Open printable audit report →</Link>}
         </article>) : <p className="auth-muted">No scans recorded yet.</p>}
       </section>
     </section>
