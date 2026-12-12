@@ -26,33 +26,44 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Please sign in to continue." }, { status: 401 });
+  if (request.headers.get("origin") && new URL(request.headers.get("origin")!).host !== request.nextUrl.host) {
+    return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+  }
   try {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Check the business details and try again." }, { status: 400 });
     const value = parsed.data;
     const slugBase = value.name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 150) || "business";
     const slug = `${slugBase}-${randomBytes(3).toString("hex")}`;
-    const created = await getDb().insert(businesses).values({
-      name: value.name, slug, industry: value.industry, websiteUrl: value.websiteUrl || null,
-      email: value.email || user.email, phone: value.phone || null, whatsapp: value.whatsapp || null,
-      countryCode: value.countryCode.toUpperCase(), province: value.province || null, city: value.city || null,
-      address: value.address || null, hasGoogleBusinessProfile: value.hasGoogleBusinessProfile,
-      onboardingStatus: "completed", metadata: { socialLinks: value.socialLinks },
-    }).returning({ id: businesses.id });
-    const businessId = created[0]?.id;
-    if (!businessId) throw new Error("Business profile could not be created.");
-    try {
-      await getDb().insert(businessMemberships).values({ businessId, userId: user.id, role: "owner" });
-      await getDb().insert(businessProfiles).values({ businessId, primaryCategory: value.category, shortDescription: value.description.slice(0, 500), longDescription: value.description });
-      const trialStartsAt = new Date();
-      const trialEndsAt = new Date(trialStartsAt.getTime() + 14 * 24 * 60 * 60 * 1000);
-      await getDb().insert(subscriptions).values({ businessId, status: "trialing", trialStartsAt, trialEndsAt, activationFee: "199.00", monthlyFee: "99.00", billingDay: 1, graceEndsOnDay: 5 });
-      await getDb().insert(activityLogs).values({ businessId, actorId: user.id, action: "business.onboarding_completed", entityType: "business", entityId: businessId, details: { source: "merchant_onboarding" } });
-    } catch (error) {
-      await getDb().delete(businesses).where((await import("drizzle-orm")).eq(businesses.id, businessId));
-      throw error;
-    }
-    return NextResponse.json({ message: "Your business profile has been created.", businessId }, { status: 201 });
+    const trialStartsAt = new Date();
+    const trialEndsAt = new Date(trialStartsAt.getTime() + 14 * 24 * 60 * 60 * 1000);
+
+    const result = await getDb().transaction(async (tx) => {
+      const created = await tx.insert(businesses).values({
+        name: value.name, slug, industry: value.industry, websiteUrl: value.websiteUrl || null,
+        email: value.email || user.email, phone: value.phone || null, whatsapp: value.whatsapp || null,
+        countryCode: value.countryCode.toUpperCase(), province: value.province || null, city: value.city || null,
+        address: value.address || null, hasGoogleBusinessProfile: value.hasGoogleBusinessProfile,
+        onboardingStatus: "completed", metadata: { socialLinks: value.socialLinks },
+      }).returning({ id: businesses.id });
+      const businessId = created[0]?.id;
+      if (!businessId) throw new Error("Business profile could not be created.");
+      await tx.insert(businessMemberships).values({ businessId, userId: user.id, role: "owner" });
+      await tx.insert(businessProfiles).values({
+        businessId, primaryCategory: value.category,
+        shortDescription: value.description.slice(0, 500), longDescription: value.description,
+      });
+      await tx.insert(subscriptions).values({
+        businessId, status: "trialing", trialStartsAt, trialEndsAt,
+        activationFee: "199.00", monthlyFee: "99.00", billingDay: 1, graceEndsOnDay: 5,
+      });
+      await tx.insert(activityLogs).values({
+        businessId, actorId: user.id, action: "business.onboarding_completed",
+        entityType: "business", entityId: businessId, details: { source: "merchant_onboarding" },
+      });
+      return businessId;
+    });
+    return NextResponse.json({ message: "Your business profile has been created.", businessId: result }, { status: 201 });
   } catch (error) {
     console.error("Business onboarding failed", error);
     return NextResponse.json({ error: "We could not save your business profile. Please try again." }, { status: 500 });
