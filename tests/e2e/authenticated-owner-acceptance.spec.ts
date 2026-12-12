@@ -49,6 +49,24 @@ test.describe("authenticated owner acceptance", () => {
     expect(Array.isArray((response.body as { prospects?: unknown[] }).prospects)).toBeTruthy();
   });
 
+  test("owner can register a tracking site but it remains pending until domain verification", async ({ page }) => {
+    await signInAsAcceptanceOwner(page);
+    const created = await apiJson(page, "/api/tracking/sites/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Unverified acceptance site",
+        domain: "unverified-" + crypto.randomUUID() + ".example",
+      }),
+    });
+    expect(created.status, `Tracking site creation failed: ${JSON.stringify(created.body).slice(0, 500)}`).toBe(201);
+    const body = created.body as { site?: { id?: string; status?: string; publicKey?: string }; verification?: { dns?: { value?: string }; html?: { content?: string } }; installSnippet?: string };
+    expect(body.site?.status).toBe("pending_verification");
+    expect(body.verification?.dns?.value).toContain("ekhaya-elevate-verification=");
+    expect(body.verification?.html?.content).toBeTruthy();
+    expect(body.installSnippet).toBeUndefined();
+  });
+
   test("owner can create a prospect through the authenticated API", async ({ page }) => {
     await signInAsAcceptanceOwner(page);
     const created = await apiJson(page, "/api/owner/prospects/", {
