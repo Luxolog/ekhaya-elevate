@@ -132,7 +132,7 @@ export default function WebsiteIntelligenceManager() {
       <div className="workspace-panel">
         <p className="workspace-kicker">WI-2 · PERFORMANCE INTELLIGENCE</p>
         <h3>Mobile and desktop performance</h3>
-        <p className="workspace-muted">Run Google's Lighthouse tests for this saved website audit. Each run can take up to 90 seconds per device. Limit: 3 performance runs per hour.</p>
+        <p className="workspace-muted">Run Google&apos;s Lighthouse tests for this saved website audit. Each run can take up to 90 seconds per device. Limit: 3 performance runs per hour.</p>
         <button type="button" className="auth-button" disabled={performanceLoading} onClick={() => void runPerformance()}>
           {performanceLoading ? "Testing mobile and desktop…" : performance ? "Run performance tests again" : "Run performance tests"}
         </button>
