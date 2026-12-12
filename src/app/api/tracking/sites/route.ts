@@ -1,9 +1,9 @@
 import { randomBytes, createHash } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { businessMemberships, trackingSites, trackingSiteVerifications } from "@/db/schema";
+import { businessMemberships, trackingEvents, trackingSites, trackingSiteVerifications } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { allowAttempt, sameOrigin } from "@/lib/security";
 
