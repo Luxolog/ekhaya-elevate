@@ -22,7 +22,8 @@ export default function ProspectManager(){
  const [items,setItems]=useState<Prospect[]>([]),[audits,setAudits]=useState<Audit[]>([]),[selected,setSelected]=useState<Detail|null>(null);
  const [name,setName]=useState(""),[websiteUrl,setWebsiteUrl]=useState(""),[industry,setIndustry]=useState(""),[location,setLocation]=useState("");
  const [auditId,setAuditId]=useState(""),[selectedAuditId,setSelectedAuditId]=useState(""),[activityTitle,setActivityTitle]=useState(""),[activityBody,setActivityBody]=useState(""),[activityType,setActivityType]=useState("note");
- const [serviceName,setServiceName]=useState(services[0]),[servicePrice,setServicePrice]=useState(""),[activityDueAt,setActivityDueAt]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);\n const [search,setSearch]=useState(""),[stageFilter,setStageFilter]=useState("all"),[sortBy,setSortBy]=useState("updated"),[followFilter,setFollowFilter]=useState("all");
+ const [serviceName,setServiceName]=useState(services[0]),[servicePrice,setServicePrice]=useState(""),[activityDueAt,setActivityDueAt]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [search,setSearch]=useState(""),[stageFilter,setStageFilter]=useState("all"),[sortBy,setSortBy]=useState("updated"),[followFilter,setFollowFilter]=useState("all");
  async function refresh(){const [p,a]=await Promise.all([fetch("/elevate/api/owner/prospects",{cache:"no-store"}),fetch("/elevate/api/owner/website-audits",{cache:"no-store"})]);if(p.ok){const d=await p.json();setItems(d.prospects||[])}if(a.ok){const d=await a.json();setAudits(d.audits||[])}}
  async function open(id:string){const r=await fetch("/elevate/api/owner/prospects/"+id,{cache:"no-store"});if(r.ok)setSelected(await r.json())}
  useEffect(()=>{void refresh()},[]);
