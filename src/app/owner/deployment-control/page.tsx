@@ -10,7 +10,7 @@ export default async function DeploymentControlPage() {
     <Link className="auth-brand" href="/">ekhaya<span>elevate</span></Link>
     <p className="auth-eyebrow">EKHAYA OWNER ADMINISTRATION</p>
     <h1>Deployment Control</h1>
-    <p className="auth-muted">Request and verify a one-time deployment approval using your configured owner email.</p>
+    <p className="auth-muted">Authorise deployments with your private owner authority phrase.</p>
     <DeploymentControl />
     <p><Link className="auth-link" href="/owner/">Back to owner administration</Link></p>
   </section></main>;
