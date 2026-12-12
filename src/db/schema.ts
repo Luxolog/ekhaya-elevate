@@ -252,3 +252,72 @@ export const authRateLimits = pgTable("auth_rate_limits", {
   attempts: integer("attempts").default(1).notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("auth_rate_limits_window_idx").on(table.windowStartedAt)]);
+
+/** Website intelligence: immutable public-site scan snapshots and owner-managed prospects. */
+export const websiteProspects = pgTable("website_prospects", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  businessName: varchar("business_name", { length: 180 }),
+  websiteUrl: text("website_url").notNull(),
+  contactName: varchar("contact_name", { length: 160 }),
+  email: varchar("email", { length: 254 }),
+  phone: varchar("phone", { length: 40 }),
+  notes: text("notes"),
+  status: varchar("status", { length: 32 }).default("new_prospect").notNull(),
+  convertedBusinessId: uuid("converted_business_id").references(() => businesses.id, { onDelete: "set null" }),
+  ...timestamps,
+}, (table) => [
+  index("website_prospects_owner_status_idx").on(table.ownerUserId, table.status),
+  index("website_prospects_owner_created_idx").on(table.ownerUserId, table.createdAt),
+]);
+
+export const websiteScans = pgTable("website_scans", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  prospectId: uuid("prospect_id").references(() => websiteProspects.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").references(() => businesses.id, { onDelete: "cascade" }),
+  requestedUrl: text("requested_url").notNull(),
+  finalUrl: text("final_url"),
+  status: varchar("status", { length: 24 }).default("queued").notNull(),
+  score: integer("score"),
+  summary: text("summary"),
+  scannerVersion: varchar("scanner_version", { length: 40 }).default("deterministic-crawl-v1").notNull(),
+  evidence: jsonb("evidence").$type<Record<string, unknown>>().default({}).notNull(),
+  errorCode: varchar("error_code", { length: 80 }),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  index("website_scans_prospect_date_idx").on(table.prospectId, table.createdAt),
+  index("website_scans_business_date_idx").on(table.businessId, table.createdAt),
+]);
+
+export const websiteScanPages = pgTable("website_scan_pages", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  scanId: uuid("scan_id").notNull().references(() => websiteScans.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  httpStatus: integer("http_status"),
+  title: text("title"),
+  metaDescription: text("meta_description"),
+  h1Count: integer("h1_count").default(0).notNull(),
+  h2Count: integer("h2_count").default(0).notNull(),
+  imageCount: integer("image_count").default(0).notNull(),
+  imagesMissingAlt: integer("images_missing_alt").default(0).notNull(),
+  canonicalUrl: text("canonical_url"),
+  robotsDirective: text("robots_directive"),
+  hasStructuredData: boolean("has_structured_data").default(false).notNull(),
+  internalLinks: jsonb("internal_links").$type<string[]>().default([]).notNull(),
+  textLength: integer("text_length").default(0).notNull(),
+  createdAt: timestamps.createdAt,
+}, (table) => [index("website_scan_pages_scan_idx").on(table.scanId)]);
+
+export const websiteCompetitors = pgTable("website_competitors", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  businessId: uuid("business_id").references(() => businesses.id, { onDelete: "cascade" }),
+  prospectId: uuid("prospect_id").references(() => websiteProspects.id, { onDelete: "cascade" }),
+  label: varchar("label", { length: 180 }),
+  websiteUrl: text("website_url").notNull(),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  index("website_competitors_business_idx").on(table.businessId),
+  index("website_competitors_prospect_idx").on(table.prospectId),
+]);
