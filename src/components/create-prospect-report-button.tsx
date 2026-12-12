@@ -13,7 +13,7 @@ export default function CreateProspectReportButton({ prospectId }: { prospectId:
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Report snapshot could not be created.");
-      window.location.assign("/owner/prospects/" + prospectId + "/reports/" + data.report.id + "/");
+      window.location.assign("/elevate/owner/prospects/" + prospectId + "/reports/" + data.report.id + "/");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Report snapshot could not be created.");
     } finally {
