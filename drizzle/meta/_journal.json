@@ -29,6 +29,13 @@
       "when": 1797070300000,
       "tag": "0004_business_logo_url",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797096000000,
+      "tag": "0005_tracking_analytics",
+      "breakpoints": true
     }
   ]
 }
