@@ -144,7 +144,7 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
 
         <article className="workspace-panel">
           <p className="workspace-kicker">SUBSCRIPTION</p>
-          <h2>{subscriptionAccess.allowed ? (business.subscriptionStatus === "trialing" ? "Trial active" : "Subscription active") : (business.subscriptionStatus || "No subscription")}</h2>
+          <h2>{subscriptionAccess.allowed ? (business.subscriptionStatus === "trialing" ? "Trial active" : "Subscription active") : subscriptionAccess.reason === "expired" ? "Trial expired" : subscriptionAccess.reason === "missing" ? "No subscription" : "Suspended"}</h2>
           <p className="workspace-muted">14-day trial · R199 once-off activation · R99 monthly.</p>
           <div className="workspace-trial">
             <span>Trial ends</span>
