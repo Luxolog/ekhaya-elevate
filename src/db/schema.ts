@@ -414,3 +414,16 @@ export const prospectReports = pgTable("prospect_reports", {
   uniqueIndex("prospect_reports_owner_prospect_version_uidx").on(table.ownerUserId, table.prospectId, table.version),
   index("prospect_reports_owner_prospect_created_idx").on(table.ownerUserId, table.prospectId, table.createdAt),
 ]);
+
+
+/** Dated, owner-scoped public competitor comparison snapshots. */
+export const competitorIntelligenceReports = pgTable("competitor_intelligence_reports", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  prospectId: uuid("prospect_id").notNull().references(() => websiteProspects.id, { onDelete: "cascade" }),
+  ownerUserId: uuid("owner_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("competitor_intelligence_owner_created_idx").on(table.ownerUserId, table.createdAt),
+  index("competitor_intelligence_prospect_created_idx").on(table.prospectId, table.createdAt),
+]);
