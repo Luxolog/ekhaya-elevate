@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -55,7 +55,7 @@ export async function OPTIONS(request: NextRequest, context: { params: Promise<{
   const { trackingKey } = await context.params;
   const origin = request.headers.get("origin") || "";
   const site = await findSite(trackingKey);
-  if (!site || site.status !== "active" || !originMatches(origin, site.domain)) {
+  if (!site || site.status !== "active" || !site.verified || !originMatches(origin, site.domain)) {
     return new NextResponse(null, { status: 403 });
   }
   return new NextResponse(null, { status: 204, headers: cors(origin) });
