@@ -1,9 +1,9 @@
 import { normalizeProspectDomain } from "@/lib/prospect-domain";
 
 export function buildProspectReportSnapshot(input: {
-  prospect: Record<string, unknown>;
-  audit: Record<string, unknown> | null;
-  services: Array<Record<string, unknown>>;
+  prospect: object;
+  audit: object | null;
+  services: object[];
   capturedAt?: Date;
 }) {
   const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
