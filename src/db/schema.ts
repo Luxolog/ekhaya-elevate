@@ -262,13 +262,27 @@ export const trackingSites = pgTable("tracking_sites", {
   name: varchar("name", { length: 180 }).notNull(),
   domain: varchar("domain", { length: 253 }).notNull(),
   publicKey: varchar("public_key", { length: 64 }).notNull(),
-  status: varchar("status", { length: 20 }).default("active").notNull(),
+  status: varchar("status", { length: 32 }).default("pending_verification").notNull(),
   createdAt: timestamps.createdAt,
   updatedAt: timestamps.updatedAt,
 }, (table) => [
   uniqueIndex("tracking_sites_public_key_uidx").on(table.publicKey),
   index("tracking_sites_owner_created_idx").on(table.ownerUserId, table.createdAt),
   index("tracking_sites_business_idx").on(table.businessId),
+]);
+
+export const trackingSiteVerifications = pgTable("tracking_site_verifications", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  siteId: uuid("site_id").notNull().references(() => trackingSites.id, { onDelete: "cascade" }),
+  method: varchar("method", { length: 20 }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  attempts: integer("attempts").default(0).notNull(),
+  lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  index("tracking_site_verifications_site_created_idx").on(table.siteId, table.createdAt),
 ]);
 
 export const trackingEvents = pgTable("tracking_events", {
