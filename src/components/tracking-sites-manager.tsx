@@ -21,6 +21,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [updatingSiteId, setUpdatingSiteId] = useState<string | null>(null);
 
   const loadSites = useCallback(async () => {
     setLoading(true);
@@ -64,6 +65,30 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
     }
   }
 
+  async function updateSiteStatus(site: Site) {
+    const nextStatus = site.status === "active" ? "paused" : "active";
+    setUpdatingSiteId(site.id);
+    setMessage("");
+    try {
+      const response = await fetch("/elevate/api/tracking/sites/" + encodeURIComponent(site.id) + "/", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setMessage(data.error || "Could not update tracking status.");
+        return;
+      }
+      setMessage(nextStatus === "paused" ? "Tracking paused. New events from this site will be rejected." : "Tracking resumed. Events will be accepted when visitor consent is granted.");
+      await loadSites();
+    } catch {
+      setMessage("Could not connect to Ekhaya Elevate.");
+    } finally {
+      setUpdatingSiteId(null);
+    }
+  }
+
   function snippet(site: Site) {
     return `<script async src="${window.location.origin}/elevate/track.js" data-site="${site.publicKey}"></script>`;
   }
@@ -93,7 +118,8 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
       {loading ? <p className="workspace-muted">Loading tracking sites…</p> : sites.length ? sites.map((site) => <article className="tracking-site-card" key={site.id}>
         <div><strong>{site.name}</strong><span>{site.domain} · {site.status}</span></div>\n        <p>{site.views ?? 0} page views · {site.uniqueVisitors ?? 0} unique browsers in the last 30 days</p>
         <label>Install on the authorised website<textarea readOnly rows={2} value={snippet(site)} onFocus={(event) => event.currentTarget.select()} /></label>
-        <button className="auth-button workspace-secondary" type="button" onClick={() => void copy(snippet(site))}>Copy tracking snippet</button>
+        <div className="tracking-site-actions"><button className="auth-button workspace-secondary" type="button" onClick={() => void copy(snippet(site))}>Copy tracking snippet</button><button className="auth-button workspace-secondary" type="button" disabled={updatingSiteId === site.id} onClick={() => void updateSiteStatus(site)}>{updatingSiteId === site.id ? "Updating…" : site.status === "active" ? "Pause tracking" : "Resume tracking"}</button></div>
+        {site.status === "paused" && <small>Tracking is paused. The collector will reject new events until tracking is resumed.</small>}
         <small>After adding the script, connect your website&apos;s consent banner to <code>window.EkhayaAnalyticsConsent.grant()</code> and <code>window.EkhayaAnalyticsConsent.revoke()</code>.</small>
       </article>) : <p className="workspace-muted">No tracking sites have been added yet.</p>}
     </div>
