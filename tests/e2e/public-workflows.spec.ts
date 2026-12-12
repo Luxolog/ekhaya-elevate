@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 test("public landing page renders and routes to registration", async ({ page }) => {
-  await page.goto("/");
+  // A leading slash would discard the /elevate base path when resolving against baseURL.
+  await page.goto("./");
   await expect(page).toHaveTitle(/Ekhaya Elevate/i);
   await expect(page.locator("h1")).toContainText("Make your brand");
   await page.getByRole("link", { name: /Start your free 14-day trial/i }).click();
