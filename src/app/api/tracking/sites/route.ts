@@ -1,0 +1,88 @@
+import { randomBytes } from "node:crypto";
+import { and, desc, eq } from "drizzle-orm";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { businessMemberships, trackingSites } from "@/db/schema";
+import { getCurrentUser } from "@/lib/auth";
+import { sameOrigin } from "@/lib/security";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const domainSchema = z.string().trim().min(4).max(253).refine((value) => {
+  try {
+    const candidate = value.replace(/^https?:\/\//i, "").split("/")[0].split(":")[0].toLowerCase();
+    return candidate.includes(".") && !candidate.includes(" ") && !candidate.includes("localhost");
+  } catch {
+    return false;
+  }
+}, "Enter a public website domain, for example example.co.za.");
+
+function normaliseDomain(value: string) {
+  return value.replace(/^https?:\/\//i, "").split("/")[0].split(":")[0].toLowerCase().replace(/^www\./, "");
+}
+
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Please sign in to continue." }, { status: 401 });
+
+  if (user.owner) {
+    const sites = await getDb().select().from(trackingSites)
+      .where(eq(trackingSites.ownerUserId, user.id))
+      .orderBy(desc(trackingSites.createdAt)).limit(100);
+    return NextResponse.json({ sites });
+  }
+
+  const sites = await getDb().select({
+    id: trackingSites.id, businessId: trackingSites.businessId, name: trackingSites.name,
+    domain: trackingSites.domain, publicKey: trackingSites.publicKey, status: trackingSites.status,
+    createdAt: trackingSites.createdAt,
+  }).from(trackingSites)
+    .innerJoin(businessMemberships, eq(businessMemberships.businessId, trackingSites.businessId))
+    .where(eq(businessMemberships.userId, user.id))
+    .orderBy(desc(trackingSites.createdAt)).limit(100);
+  return NextResponse.json({ sites });
+}
+
+const createSchema = z.object({
+  name: z.string().trim().min(2).max(180),
+  domain: domainSchema,
+  businessId: z.string().uuid().optional(),
+});
+
+export async function POST(request: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Please sign in to continue." }, { status: 401 });
+  if (!(await sameOrigin(request))) return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+
+  const parsed = createSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Enter a valid site name and public domain." }, { status: 400 });
+  const value = parsed.data;
+  if (!value.businessId && !user.owner) {
+    return NextResponse.json({ error: "A merchant tracking site must be linked to one of your businesses." }, { status: 403 });
+  }
+  if (value.businessId) {
+    const membership = await getDb().select({ id: businessMemberships.id }).from(businessMemberships)
+      .where(and(eq(businessMemberships.businessId, value.businessId), eq(businessMemberships.userId, user.id))).limit(1);
+    if (!membership.length && !user.owner) return NextResponse.json({ error: "Business not found." }, { status: 404 });
+  }
+
+  const domain = normaliseDomain(value.domain);
+  const publicKey = randomBytes(24).toString("base64url");
+  const created = await getDb().insert(trackingSites).values({
+    name: value.name,
+    domain,
+    publicKey,
+    ownerUserId: user.id,
+    businessId: value.businessId ?? null,
+    status: "active",
+  }).returning({ id: trackingSites.id, name: trackingSites.name, domain: trackingSites.domain, publicKey: trackingSites.publicKey });
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || request.nextUrl.origin;
+  return NextResponse.json({
+    site: created[0],
+    installSnippet: `<script async src="${appUrl}/elevate/track.js" data-site="${publicKey}"></script>`,
+    consentNote: "Tracking starts only after the website visitor has granted analytics consent. Connect the grant/revoke methods to the site's consent banner.",
+  }, { status: 201 });
+}
