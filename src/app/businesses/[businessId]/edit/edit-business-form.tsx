@@ -21,7 +21,7 @@ export default function EditBusinessForm({business}:{business:BusinessForm}) {
     event.preventDefault();setBusy(true);setMessage("");
     try{
       const {id,facebook,instagram,tiktok,linkedin,servicesText,keywordsText,...fields}=form;
-      const list=(value:string)=>value.split(/[\\n,]/).map(item=>item.trim()).filter(Boolean).slice(0,30);
+      const list=(value:string)=>value.split(/[\n,]/).map(item=>item.trim()).filter(Boolean).slice(0,30);
       const response=await fetch("/elevate/api/businesses/"+id+"/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...fields,services:list(servicesText),keywords:list(keywordsText),socialLinks:{facebook,instagram,tiktok,linkedin}})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not update business.");
       setMessage(data.message||"Business profile updated.");router.refresh();

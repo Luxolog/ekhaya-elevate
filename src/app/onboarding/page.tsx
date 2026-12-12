@@ -19,7 +19,7 @@ export default function OnboardingPage() {
     event.preventDefault();setBusy(true);setMessage("");
     try{
       const {facebook,instagram,tiktok,linkedin,servicesText,keywordsText,...rest}=form;
-      const list=(value:string)=>value.split(/[\\n,]/).map(item=>item.trim()).filter(Boolean).slice(0,30);
+      const list=(value:string)=>value.split(/[\n,]/).map(item=>item.trim()).filter(Boolean).slice(0,30);
       const response=await fetch("/elevate/api/businesses/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...rest,services:list(servicesText),keywords:list(keywordsText),socialLinks:{facebook,instagram,tiktok,linkedin}})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not save business profile.");
       router.push("/dashboard/");router.refresh();

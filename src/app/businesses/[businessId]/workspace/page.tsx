@@ -1,0 +1,185 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { and, desc, eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import {
+  auditRecommendations,
+  businesses,
+  businessMemberships,
+  businessProfiles,
+  subscriptions,
+  visibilityAudits,
+} from "@/db/schema";
+import { getCurrentUser } from "@/lib/auth";
+import { runVisibilityAuditAction, updateRecommendationAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+function formatDate(value: Date | string | null | undefined) {
+  return value ? new Date(value).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" }) : "—";
+}
+
+export default async function BusinessWorkspacePage({ params }: { params: Promise<{ businessId: string }> }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login/");
+  const { businessId } = await params;
+
+  const rows = await getDb().select({
+    id: businesses.id,
+    name: businesses.name,
+    industry: businesses.industry,
+    city: businesses.city,
+    email: businesses.email,
+    phone: businesses.phone,
+    whatsapp: businesses.whatsapp,
+    websiteUrl: businesses.websiteUrl,
+    category: businessProfiles.primaryCategory,
+    description: businessProfiles.longDescription,
+    services: businessProfiles.services,
+    keywords: businessProfiles.keywords,
+    seoTitle: businessProfiles.seoTitle,
+    seoDescription: businessProfiles.seoDescription,
+    completenessScore: businessProfiles.completenessScore,
+    subscriptionStatus: subscriptions.status,
+    trialEndsAt: subscriptions.trialEndsAt,
+  }).from(businessMemberships)
+    .innerJoin(businesses, eq(businesses.id, businessMemberships.businessId))
+    .innerJoin(businessProfiles, eq(businessProfiles.businessId, businesses.id))
+    .leftJoin(subscriptions, eq(subscriptions.businessId, businesses.id))
+    .where(and(eq(businessMemberships.userId, user.id), eq(businesses.id, businessId)))
+    .limit(1);
+
+  const business = rows[0];
+  if (!business) notFound();
+
+  const audits = await getDb().select().from(visibilityAudits)
+    .where(eq(visibilityAudits.businessId, businessId))
+    .orderBy(desc(visibilityAudits.auditedAt))
+    .limit(5);
+  const latestAudit = audits[0];
+  const recommendations = latestAudit
+    ? await getDb().select().from(auditRecommendations)
+      .where(eq(auditRecommendations.auditId, latestAudit.id))
+      .orderBy(desc(auditRecommendations.createdAt))
+    : [];
+  const evidence = (latestAudit?.evidence || {}) as Record<string, unknown>;
+  const signals = Array.isArray(evidence.signals)
+    ? evidence.signals as Array<{ key: string; label: string; weight: number; earned: number; complete: boolean; detail: string }>
+    : [];
+
+  return (
+    <main className="workspace-shell">
+      <header className="workspace-topbar">
+        <Link className="auth-brand" href="/">ekhaya<span>elevate</span></Link>
+        <nav>
+          <Link className="auth-link" href="/dashboard/">Merchant dashboard</Link>
+          <Link className="auth-link" href={"/businesses/" + businessId + "/edit/"}>Edit profile</Link>
+        </nav>
+      </header>
+
+      <section className="workspace-hero">
+        <div>
+          <p className="auth-eyebrow">YOUR MARKETING WORKSPACE</p>
+          <h1>{business.name}</h1>
+          <p>{[business.category, business.industry, business.city].filter(Boolean).join(" · ")}</p>
+          <div className="workspace-actions">
+            <Link className="auth-button workspace-secondary" href={"/businesses/" + businessId + "/edit/"}>Complete business profile</Link>
+            <form action={runVisibilityAuditAction}>
+              <input type="hidden" name="businessId" value={businessId} />
+              <button className="auth-button" type="submit">Run profile readiness audit</button>
+            </form>
+          </div>
+        </div>
+        <aside className="workspace-score">
+          <span>PROFILE READINESS</span>
+          <strong>{latestAudit ? String(latestAudit.score ?? 0) + "/100" : "—"}</strong>
+          <small>{latestAudit ? "Last reviewed " + formatDate(latestAudit.auditedAt) : "Run your first review to see your score."}</small>
+        </aside>
+      </section>
+
+      <section className="workspace-summary-grid">
+        <article className="workspace-panel">
+          <p className="workspace-kicker">BUSINESS PROFILE</p>
+          <h2>Your foundations</h2>
+          <dl className="workspace-details">
+            <div><dt>Website</dt><dd>{business.websiteUrl || "Not added"}</dd></div>
+            <div><dt>Business email</dt><dd>{business.email || "Not added"}</dd></div>
+            <div><dt>Phone / WhatsApp</dt><dd>{[business.phone, business.whatsapp].filter(Boolean).join(" · ") || "Not added"}</dd></div>
+            <div><dt>Services or products</dt><dd>{(business.services || []).length ? business.services.join(", ") : "Not added"}</dd></div>
+            <div><dt>Search keywords</dt><dd>{(business.keywords || []).length ? business.keywords.join(", ") : "Not added"}</dd></div>
+            <div><dt>SEO title</dt><dd>{business.seoTitle || "Not added"}</dd></div>
+            <div><dt>SEO description</dt><dd>{business.seoDescription || "Not added"}</dd></div>
+          </dl>
+        </article>
+
+        <article className="workspace-panel">
+          <p className="workspace-kicker">SUBSCRIPTION</p>
+          <h2>{business.subscriptionStatus || "No subscription"}</h2>
+          <p className="workspace-muted">14-day trial · R199 once-off activation · R99 monthly.</p>
+          <div className="workspace-trial">
+            <span>Trial ends</span>
+            <strong>{formatDate(business.trialEndsAt)}</strong>
+          </div>
+          <p className="workspace-muted">Payment collection and automated suspension are not enabled in this milestone.</p>
+        </article>
+      </section>
+
+      <section className="workspace-panel workspace-section">
+        <div className="workspace-section-heading">
+          <div><p className="workspace-kicker">PRIORITISED ACTION PLAN</p><h2>What to improve next</h2></div>
+          {latestAudit && <span className="workspace-muted">{recommendations.length} recommendations from latest review</span>}
+        </div>
+        {!latestAudit ? <p className="workspace-muted">Your first profile-readiness review will create an evidence-based action list from the information in your business profile.</p> :
+          recommendations.length ? <div className="workspace-recommendations">
+            {recommendations.map((item) => (
+              <article className="workspace-recommendation" key={item.id}>
+                <div>
+                  <span className={"workspace-priority priority-" + item.priority}>{item.priority}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                  <small>{item.category.replaceAll("_", " ")}</small>
+                </div>
+                <form action={updateRecommendationAction} className="workspace-status-form">
+                  <input type="hidden" name="businessId" value={businessId} />
+                  <input type="hidden" name="recommendationId" value={item.id} />
+                  <select name="status" defaultValue={item.status} aria-label={"Update status for " + item.title}>
+                    <option value="pending">To do</option>
+                    <option value="in_progress">In progress</option>
+                    <option value="completed">Completed</option>
+                    <option value="dismissed">Dismissed</option>
+                  </select>
+                  <button type="submit">Save</button>
+                </form>
+              </article>
+            ))}
+          </div> : <p className="workspace-muted">No outstanding recommendations from the latest review. Run another review after updating your profile.</p>}
+      </section>
+
+      {latestAudit && <section className="workspace-summary-grid">
+        <article className="workspace-panel">
+          <p className="workspace-kicker">AUDIT EVIDENCE</p>
+          <h2>What was checked</h2>
+          <div className="workspace-signals">
+            {signals.map((signal) => (
+              <div key={signal.key}>
+                <span>{signal.label}</span>
+                <strong>{signal.earned}/{signal.weight}</strong>
+                <small>{signal.detail}</small>
+              </div>
+            ))}
+          </div>
+          <p className="workspace-disclaimer">{String(evidence.limitation || "This review uses merchant-supplied profile information only.")}</p>
+        </article>
+        <article className="workspace-panel">
+          <p className="workspace-kicker">AUDIT HISTORY</p>
+          <h2>Previous reviews</h2>
+          <div className="workspace-history">
+            {audits.map((audit) => (
+              <div key={audit.id}><strong>{audit.score ?? 0}/100</strong><span>{formatDate(audit.auditedAt)}</span><small>{audit.summary}</small></div>
+            ))}
+          </div>
+        </article>
+      </section>}
+    </main>
+  );
+}
