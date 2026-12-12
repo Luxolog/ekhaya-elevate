@@ -17,9 +17,20 @@ async function ownerOnly() {
   return user;
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const user = await ownerOnly();
   if (!user) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  const auditId = new URL(request.url).searchParams.get("id");
+  if (auditId) {
+    const [audit] = await getDb().select({
+      id: websiteAudits.id, prospectName: websiteAudits.prospectName,
+      websiteUrl: websiteAudits.websiteUrl, score: websiteAudits.score,
+      httpStatus: websiteAudits.httpStatus, responseTimeMs: websiteAudits.responseTimeMs,
+      createdAt: websiteAudits.createdAt, result: websiteAudits.result,
+    }).from(websiteAudits).where(and(eq(websiteAudits.id, auditId), eq(websiteAudits.ownerUserId, user.id))).limit(1);
+    if (!audit) return NextResponse.json({ error: "Audit not found." }, { status: 404 });
+    return NextResponse.json({ audit });
+  }
   const audits = await getDb().select({
     id: websiteAudits.id, prospectName: websiteAudits.prospectName,
     websiteUrl: websiteAudits.websiteUrl, score: websiteAudits.score,
