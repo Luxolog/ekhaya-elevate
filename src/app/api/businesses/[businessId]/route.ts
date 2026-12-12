@@ -12,6 +12,12 @@ const schema = z.object({
   category: z.string().trim().min(2).max(120).optional(),
   industry: z.string().trim().min(2).max(120).optional(),
   description: z.string().trim().max(3000).optional(),
+  positioningStatement: z.string().trim().max(500).optional(),
+  socialBio: z.string().trim().max(500).optional(),
+  seoTitle: z.string().trim().max(70).optional(),
+  seoDescription: z.string().trim().max(170).optional(),
+  services: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
+  keywords: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
   websiteUrl: z.union([z.url(), z.literal("")]).optional(),
   email: z.union([z.email(), z.literal("")]).optional(),
   phone: z.string().max(40).optional(),
@@ -60,6 +66,12 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ b
         profileUpdate.shortDescription = value.description.slice(0, 500);
         profileUpdate.longDescription = value.description;
       }
+      if (value.positioningStatement !== undefined) profileUpdate.positioningStatement = value.positioningStatement || null;
+      if (value.socialBio !== undefined) profileUpdate.socialBio = value.socialBio || null;
+      if (value.seoTitle !== undefined) profileUpdate.seoTitle = value.seoTitle || null;
+      if (value.seoDescription !== undefined) profileUpdate.seoDescription = value.seoDescription || null;
+      if (value.services !== undefined) profileUpdate.services = value.services;
+      if (value.keywords !== undefined) profileUpdate.keywords = value.keywords;
       if (Object.keys(profileUpdate).length) {
         profileUpdate.updatedAt = new Date();
         await tx.update(businessProfiles).set(profileUpdate).where(eq(businessProfiles.businessId, businessId));

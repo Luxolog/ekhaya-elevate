@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 type BusinessForm = {
-  id:string; name:string; category:string; industry:string; description:string; websiteUrl:string;
+  id:string; name:string; category:string; industry:string; description:string; positioningStatement:string;
+  socialBio:string; seoTitle:string; seoDescription:string; servicesText:string; keywordsText:string; websiteUrl:string;
   email:string; phone:string; whatsapp:string; province:string; city:string; address:string;
   hasGoogleBusinessProfile:boolean|null; facebook:string; instagram:string; tiktok:string; linkedin:string;
 };
@@ -19,8 +20,9 @@ export default function EditBusinessForm({business}:{business:BusinessForm}) {
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setMessage("");
     try{
-      const {id,facebook,instagram,tiktok,linkedin,...fields}=form;
-      const response=await fetch("/elevate/api/businesses/"+id+"/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...fields,socialLinks:{facebook,instagram,tiktok,linkedin}})});
+      const {id,facebook,instagram,tiktok,linkedin,servicesText,keywordsText,...fields}=form;
+      const list=(value:string)=>value.split(/[\\n,]/).map(item=>item.trim()).filter(Boolean).slice(0,30);
+      const response=await fetch("/elevate/api/businesses/"+id+"/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...fields,services:list(servicesText),keywords:list(keywordsText),socialLinks:{facebook,instagram,tiktok,linkedin}})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not update business.");
       setMessage(data.message||"Business profile updated.");router.refresh();
     }catch(error){setMessage(error instanceof Error?error.message:"Could not update business.");}
@@ -31,6 +33,12 @@ export default function EditBusinessForm({business}:{business:BusinessForm}) {
     <label>Category<input required value={form.category} onChange={e=>update("category",e.target.value)} /></label>
     <label>Industry<input required value={form.industry} onChange={e=>update("industry",e.target.value)} /></label>
     <label>Description<textarea rows={4} maxLength={3000} value={form.description} onChange={e=>update("description",e.target.value)} /></label>
+    <label>Brand positioning statement<input maxLength={500} value={form.positioningStatement} onChange={e=>update("positioningStatement",e.target.value)} /></label>
+    <label>Services offered<textarea rows={3} value={form.servicesText} onChange={e=>update("servicesText",e.target.value)} placeholder="One service per line" /></label>
+    <label>Search keywords<textarea rows={3} value={form.keywordsText} onChange={e=>update("keywordsText",e.target.value)} placeholder="One keyword or phrase per line" /></label>
+    <label>Social media bio<textarea rows={2} maxLength={500} value={form.socialBio} onChange={e=>update("socialBio",e.target.value)} /></label>
+    <label>SEO page title<input maxLength={70} value={form.seoTitle} onChange={e=>update("seoTitle",e.target.value)} /></label>
+    <label>SEO description<textarea rows={2} maxLength={170} value={form.seoDescription} onChange={e=>update("seoDescription",e.target.value)} /></label>
     <label>Website<input type="url" value={form.websiteUrl} onChange={e=>update("websiteUrl",e.target.value)} /></label>
     <label>Business email<input type="email" value={form.email} onChange={e=>update("email",e.target.value)} /></label>
     <label>Phone<input value={form.phone} onChange={e=>update("phone",e.target.value)} /></label>

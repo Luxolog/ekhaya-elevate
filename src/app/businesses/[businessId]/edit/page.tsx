@@ -15,6 +15,9 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ b
   const rows = await getDb().select({
     id: businesses.id, name: businesses.name, category: businessProfiles.primaryCategory,
     industry: businesses.industry, description: businessProfiles.longDescription,
+    positioningStatement: businessProfiles.positioningStatement, services: businessProfiles.services,
+    keywords: businessProfiles.keywords, socialBio: businessProfiles.socialBio,
+    seoTitle: businessProfiles.seoTitle, seoDescription: businessProfiles.seoDescription,
     websiteUrl: businesses.websiteUrl, email: businesses.email, phone: businesses.phone,
     whatsapp: businesses.whatsapp, province: businesses.province, city: businesses.city,
     address: businesses.address, hasGoogleBusinessProfile: businesses.hasGoogleBusinessProfile,
@@ -33,7 +36,10 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ b
     <p className="auth-muted">Only members of this business can access or update these details.</p>
     <EditBusinessForm business={{
       id: business.id, name: business.name, category: business.category || "", industry: business.industry || "",
-      description: business.description || "", websiteUrl: business.websiteUrl || "", email: business.email || "",
+      description: business.description || "", positioningStatement: business.positioningStatement || "",
+      servicesText: (business.services || []).join("\\n"), keywordsText: (business.keywords || []).join("\\n"),
+      socialBio: business.socialBio || "", seoTitle: business.seoTitle || "", seoDescription: business.seoDescription || "",
+      websiteUrl: business.websiteUrl || "", email: business.email || "",
       phone: business.phone || "", whatsapp: business.whatsapp || "", province: business.province || "",
       city: business.city || "", address: business.address || "", hasGoogleBusinessProfile: business.hasGoogleBusinessProfile,
       facebook: socialLinks.facebook || "", instagram: socialLinks.instagram || "", tiktok: socialLinks.tiktok || "", linkedin: socialLinks.linkedin || "",

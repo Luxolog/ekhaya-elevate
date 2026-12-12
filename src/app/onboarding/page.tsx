@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 export default function OnboardingPage() {
   const router = useRouter();
   const [form, setForm] = useState({
-    name:"", category:"", industry:"", description:"", websiteUrl:"", email:"", phone:"",
+    name:"", category:"", industry:"", description:"", positioningStatement:"", socialBio:"", seoTitle:"", seoDescription:"",
+    servicesText:"", keywordsText:"", websiteUrl:"", email:"", phone:"",
     whatsapp:"", countryCode:"ZA", province:"", city:"", address:"", hasGoogleBusinessProfile:null as boolean|null,
     facebook:"", instagram:"", tiktok:"", linkedin:"",
   });
@@ -17,8 +18,9 @@ export default function OnboardingPage() {
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setMessage("");
     try{
-      const {facebook,instagram,tiktok,linkedin,...rest}=form;
-      const response=await fetch("/elevate/api/businesses/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...rest,socialLinks:{facebook,instagram,tiktok,linkedin}})});
+      const {facebook,instagram,tiktok,linkedin,servicesText,keywordsText,...rest}=form;
+      const list=(value:string)=>value.split(/[\\n,]/).map(item=>item.trim()).filter(Boolean).slice(0,30);
+      const response=await fetch("/elevate/api/businesses/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...rest,services:list(servicesText),keywords:list(keywordsText),socialLinks:{facebook,instagram,tiktok,linkedin}})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not save business profile.");
       router.push("/dashboard/");router.refresh();
     }catch(error){setMessage(error instanceof Error?error.message:"Could not save business profile.");}
@@ -32,6 +34,12 @@ export default function OnboardingPage() {
       <label>Business category<input required value={form.category} onChange={e=>update("category",e.target.value)} placeholder="e.g. Hair salon, plumber, clothing" /></label>
       <label>Industry<input required value={form.industry} onChange={e=>update("industry",e.target.value)} placeholder="e.g. Beauty, construction, retail" /></label>
       <label>Business description<textarea value={form.description} onChange={e=>update("description",e.target.value)} rows={4} maxLength={3000} /></label>
+      <label>Brand positioning statement<input value={form.positioningStatement} onChange={e=>update("positioningStatement",e.target.value)} maxLength={500} placeholder="What makes your business the right choice?" /></label>
+      <label>Services offered<textarea value={form.servicesText} onChange={e=>update("servicesText",e.target.value)} rows={3} placeholder="List each service on a new line" /></label>
+      <label>Search keywords<textarea value={form.keywordsText} onChange={e=>update("keywordsText",e.target.value)} rows={3} placeholder="Add the words customers use to find you" /></label>
+      <label>Social media bio<textarea value={form.socialBio} onChange={e=>update("socialBio",e.target.value)} rows={2} maxLength={500} /></label>
+      <label>SEO page title<input value={form.seoTitle} onChange={e=>update("seoTitle",e.target.value)} maxLength={70} /></label>
+      <label>SEO description<textarea value={form.seoDescription} onChange={e=>update("seoDescription",e.target.value)} rows={2} maxLength={170} /></label>
       <label>Website (optional)<input type="url" value={form.websiteUrl} onChange={e=>update("websiteUrl",e.target.value)} placeholder="https://" /></label>
       <label>Business email<input type="email" value={form.email} onChange={e=>update("email",e.target.value)} /></label>
       <label>Phone<input value={form.phone} onChange={e=>update("phone",e.target.value)} /></label>

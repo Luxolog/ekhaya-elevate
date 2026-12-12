@@ -12,6 +12,12 @@ const schema = z.object({
   category: z.string().trim().min(2).max(120),
   industry: z.string().trim().min(2).max(120),
   description: z.string().trim().max(3000).optional().default(""),
+  positioningStatement: z.string().trim().max(500).optional().default(""),
+  socialBio: z.string().trim().max(500).optional().default(""),
+  seoTitle: z.string().trim().max(70).optional().default(""),
+  seoDescription: z.string().trim().max(170).optional().default(""),
+  services: z.array(z.string().trim().min(1).max(120)).max(30).optional().default([]),
+  keywords: z.array(z.string().trim().min(1).max(100)).max(30).optional().default([]),
   websiteUrl: z.union([z.url(), z.literal("")]).optional().default(""),
   email: z.union([z.email(), z.literal("")]).optional().default(""),
   phone: z.string().max(40).optional().default(""),
@@ -51,6 +57,9 @@ export async function POST(request: NextRequest) {
       await tx.insert(businessProfiles).values({
         businessId, primaryCategory: value.category,
         shortDescription: value.description.slice(0, 500), longDescription: value.description,
+        positioningStatement: value.positioningStatement || null, socialBio: value.socialBio || null,
+        seoTitle: value.seoTitle || null, seoDescription: value.seoDescription || null,
+        services: value.services, keywords: value.keywords,
       });
       await tx.insert(subscriptions).values({
         businessId, status: "trialing", trialStartsAt, trialEndsAt,
