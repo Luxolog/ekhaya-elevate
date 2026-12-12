@@ -27,3 +27,31 @@ test("sign-in page renders accessible credentials form", async ({ page }) => {
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
+
+test("registration can resend verification after SMTP delivery failure", async ({ page }) => {
+  await page.route("**/elevate/api/auth/register/", async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Your account was created but the verification email could not be sent. Email delivery needs configuration before you can continue." }),
+    });
+  });
+  await page.route("**/elevate/api/auth/resend-verification/", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "If the account needs verification, a new verification link has been sent." }),
+    });
+  });
+
+  await page.goto("register/");
+  await page.getByLabel("Full name").fill("Ekhaya Test Owner");
+  await page.getByLabel("Email address").fill("hello@ekhayatech.co.za");
+  await page.getByLabel("Password").fill("A-Strong-Test-Password-2026!");
+  await page.getByRole("checkbox", { name: /accept the Ekhaya Elevate terms/i }).check();
+  await page.getByRole("button", { name: /Create merchant account/i }).click();
+
+  await expect(page.getByText(/Your account has been created, but email delivery failed/i)).toBeVisible();
+  await page.getByRole("button", { name: /Resend verification email/i }).click();
+  await expect(page.getByText(/a new verification link has been sent/i)).toBeVisible();
+});
