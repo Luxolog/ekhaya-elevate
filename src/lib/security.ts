@@ -31,7 +31,17 @@ export async function sameOrigin(request: Request & { nextUrl?: URL }) {
   if (!origin) return false;
   try {
     const requestUrl = request.nextUrl ?? new URL(request.url);
-    return new URL(origin).origin === requestUrl.origin;
+    // Behind a reverse proxy, request.url may contain an internal host while
+    // the browser Origin uses the public host. Trust only the proxy-provided
+    // forwarded host/protocol (or the direct Host header), never an arbitrary
+    // Origin value.
+    const host = request.headers.get("x-forwarded-host")
+      || request.headers.get("host")
+      || requestUrl.host;
+    const protocol = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim()
+      || requestUrl.protocol.replace(":", "");
+    const expectedOrigin = `${protocol}://${host}`;
+    return new URL(origin).origin === new URL(expectedOrigin).origin;
   } catch {
     return false;
   }
