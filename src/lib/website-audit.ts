@@ -9,23 +9,69 @@ const MAX_REDIRECTS = 3;
 
 type PublicAddress = { address: string; family: number };
 
-function isBlockedAddress(address: string) {
+function ipv4IsBlocked(value: string) {
+  const [a, b, c] = value.split(".").map(Number);
+  return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 192 && b === 0) ||
+    (a === 192 && b === 0 && c === 2) ||
+    (a === 192 && b === 88 && c === 99) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    (a === 198 && b === 51 && c === 100) ||
+    (a === 203 && b === 0 && c === 113);
+}
+
+function ipv6ToBigInt(value: string): bigint {
+  let input = value.toLowerCase().split("%")[0];
+  if (input.includes(".")) {
+    const lastColon = input.lastIndexOf(":");
+    const ipv4 = input.slice(lastColon + 1);
+    if (isIP(ipv4) !== 4) throw new Error("Invalid IPv6 address.");
+    const octets = ipv4.split(".").map(Number);
+    input = input.slice(0, lastColon + 1) +
+      ((octets[0] << 8) | octets[1]).toString(16) + ":" +
+      ((octets[2] << 8) | octets[3]).toString(16);
+  }
+  const halves = input.split("::");
+  if (halves.length > 2) throw new Error("Invalid IPv6 address.");
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - left.length - right.length;
+  if ((halves.length === 1 && missing !== 0) || (halves.length === 2 && missing < 1)) {
+    throw new Error("Invalid IPv6 address.");
+  }
+  const groups = [...left, ...Array(Math.max(0, missing)).fill("0"), ...right];
+  if (groups.length !== 8 || groups.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) {
+    throw new Error("Invalid IPv6 address.");
+  }
+  return groups.reduce((total, part) => (total << 16n) | BigInt("0x" + part), 0n);
+}
+
+export function isBlockedAddress(address: string): boolean {
   const value = address.toLowerCase().split("%")[0];
-  if (isIP(value) === 4) {
-    const [a,b] = value.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || a >= 224 ||
-      (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
-      (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19));
+  const family = isIP(value);
+  if (family === 4) return ipv4IsBlocked(value);
+  if (family !== 6) return true;
+
+  const ip = ipv6ToBigInt(value);
+  const mappedPrefix = BigInt("0xffff");
+  if ((ip >> 32n) === mappedPrefix) {
+    const embedded = Number(ip & 0xffffffffn);
+    const ipv4 = [24, 16, 8, 0].map((shift) => (embedded >>> shift) & 255).join(".");
+    return ipv4IsBlocked(ipv4);
   }
-  if (isIP(value) === 6) {
-    return value === "::" || value === "::1" || value.startsWith("fc") ||
-      value.startsWith("fd") || value.startsWith("fe8") || value.startsWith("fe9") ||
-      value.startsWith("fea") || value.startsWith("feb") || value.startsWith("ff") ||
-      value.startsWith("2001:db8") || value.startsWith("::ffff:127.") ||
-      value.startsWith("::ffff:10.") || value.startsWith("::ffff:192.168.");
-  }
-  return true;
+
+  // Only globally routable unicast space (2000::/3) is eligible.
+  if ((ip >> 125n) !== 1n) return true;
+  // Exclude documentation, benchmarking, deprecated transition and special-purpose ranges.
+  if ((ip >> 96n) === BigInt("0x20010db8")) return true; // 2001:db8::/32
+  if ((ip >> 112n) === BigInt("0x20010002")) return true; // 2001:2::/48
+  if ((ip >> 112n) === BigInt("0x20020000")) return true; // 2002::/16
+  if ((ip >> 105n) === (BigInt("0x20010000") >> 105n)) return true; // 2001::/23
+  return false;
 }
 
 async function resolvePublic(hostname: string): Promise<PublicAddress[]> {
@@ -80,8 +126,11 @@ async function requestPinned(url: URL): Promise<{ status: number; headers: Recor
 
 async function safeGet(input: string) {
   let url = new URL(input);
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-    throw new Error("Only public HTTP or HTTPS website URLs are supported.");
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      (url.port && !["80", "443"].includes(url.port)) ||
+      (url.protocol === "http:" && url.port === "443") ||
+      (url.protocol === "https:" && url.port === "80")) {
+    throw new Error("Only public HTTP or HTTPS websites on standard ports are supported.");
   }
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
     const result = await requestPinned(url);
@@ -89,8 +138,11 @@ async function safeGet(input: string) {
       const location = result.headers.location;
       if (typeof location !== "string") return { ...result, finalUrl: url.toString() };
       url = new URL(location, url);
-      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-        throw new Error("The website redirected to an unsupported URL.");
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+          (url.port && !["80", "443"].includes(url.port)) ||
+          (url.protocol === "http:" && url.port === "443") ||
+          (url.protocol === "https:" && url.port === "80")) {
+        throw new Error("The website redirected to an unsupported URL or non-standard port.");
       }
       continue;
     }
