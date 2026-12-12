@@ -59,7 +59,14 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ b
       if (value.city !== undefined) businessUpdate.city = value.city || null;
       if (value.address !== undefined) businessUpdate.address = value.address || null;
       if (value.hasGoogleBusinessProfile !== undefined) businessUpdate.hasGoogleBusinessProfile = value.hasGoogleBusinessProfile;
-      if (value.socialLinks !== undefined) businessUpdate.metadata = { socialLinks: value.socialLinks };
+      if (value.socialLinks !== undefined) {
+        const existing = await tx.select({ metadata: businesses.metadata })
+          .from(businesses)
+          .where(eq(businesses.id, businessId))
+          .limit(1);
+        const existingMetadata = (existing[0]?.metadata ?? {}) as Record<string, unknown>;
+        businessUpdate.metadata = { ...existingMetadata, socialLinks: value.socialLinks };
+      }
       if (Object.keys(businessUpdate).length) {
         businessUpdate.updatedAt = new Date();
         await tx.update(businesses).set(businessUpdate).where(eq(businesses.id, businessId));

@@ -20,6 +20,8 @@ export default function ContentStudio({ businessId, initialDrafts }: { businessI
   const [brief, setBrief] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [editedBody, setEditedBody] = useState("");
 
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +41,27 @@ export default function ContentStudio({ businessId, initialDrafts }: { businessI
       setMessage("Draft saved. Review it below before approving.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not generate a draft.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveDraft(draftId: string) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/elevate/api/businesses/" + businessId + "/content/" + draftId + "/", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: editedBody }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save this draft.");
+      setDrafts((current) => current.map((item) => item.id === draftId ? { ...item, body: data.draft.body, title: data.draft.title, status: data.draft.status, approvedAt: data.draft.approvedAt } : item));
+      setEditingDraftId(null);
+      setMessage(data.message);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save this draft.");
     } finally {
       setBusy(false);
     }
@@ -99,8 +122,20 @@ export default function ContentStudio({ businessId, initialDrafts }: { businessI
         {drafts.length ? drafts.map((draft) => (
           <article className="content-draft" key={draft.id}>
             <div className="content-draft-heading"><div><strong>{draft.title || draft.contentType}</strong><small>{draft.channel || "Unassigned"} · {new Date(draft.createdAt).toLocaleDateString("en-ZA")}</small></div><span className={"content-status status-" + draft.status}>{draft.status === "approved" ? "Approved — not published" : draft.status}</span></div>
-            <p>{draft.body}</p>
-            {draft.status === "draft" && <div className="content-draft-actions"><button type="button" onClick={() => updateStatus(draft.id, "approved")} disabled={busy}>Approve draft</button><button type="button" className="reject" onClick={() => updateStatus(draft.id, "rejected")} disabled={busy}>Reject</button></div>}
+            {editingDraftId === draft.id ? (
+              <div className="content-edit-form">
+                <label htmlFor={"draft-body-" + draft.id}>Edit your draft</label>
+                <textarea id={"draft-body-" + draft.id} value={editedBody} onChange={(event) => setEditedBody(event.target.value)} maxLength={10000} rows={6} />
+                <div className="content-draft-actions">
+                  <button type="button" onClick={() => saveDraft(draft.id)} disabled={busy || !editedBody.trim()}>{busy ? "Saving…" : "Save changes"}</button>
+                  <button type="button" className="reject" onClick={() => setEditingDraftId(null)} disabled={busy}>Cancel</button>
+                </div>
+              </div>
+            ) : <p>{draft.body}</p>}
+            {draft.status !== "approved" && editingDraftId !== draft.id && <div className="content-draft-actions">
+              <button type="button" onClick={() => { setEditingDraftId(draft.id); setEditedBody(draft.body); }} disabled={busy}>Edit draft</button>
+              {draft.status === "draft" && <><button type="button" onClick={() => updateStatus(draft.id, "approved")} disabled={busy}>Approve draft</button><button type="button" className="reject" onClick={() => updateStatus(draft.id, "rejected")} disabled={busy}>Reject</button></>}
+            </div>}
           </article>
         )) : <p className="workspace-muted">No content drafts yet. Add your AI provider settings to enable draft generation.</p>}
       </div>
