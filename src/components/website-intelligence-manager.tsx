@@ -14,7 +14,7 @@ type DevicePerformance = {
   cumulativeLayoutShift: Metric; interactionToNextPaint: Metric;
   fieldLargestContentfulPaint: Metric; fieldCumulativeLayoutShift: Metric;
   totalBlockingTime: Metric; speedIndex: Metric;
-  fieldDataAvailable: boolean; fieldDataLevel: string;
+  fieldDataAvailable: boolean; fieldDataLevel: string; reportUrl: string | null; fetchTime: string | null;
   opportunities: { title: string; description: string; savings: string | null }[];
 };
 type PerformanceResult = {
