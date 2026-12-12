@@ -35,3 +35,19 @@ Baseline main commit: ab34dfae85c03633e65622b058197f33d1f56ebb
 ## First implementation slice
 - Additive identity schema and migration are being introduced on milestone-1-foundation: users, sessions, one-time email verification tokens, one-time password-reset tokens and business memberships.
 - This migration must be applied and verified only against the dedicated development Neon database after its target is positively confirmed.
+
+
+## Neon database audit and development environment
+- Confirmed the dedicated Neon project is `ekhaya-elevate` (project id `polished-sky-43270479`).
+- The default Neon branch `main` contains the ten original unprefixed Elevate tables and matches the repository's initial Drizzle schema.
+- An existing non-default branch `elevate-integration-test` contains a separate, more advanced set of prefixed `elevate_*` tables for AI usage, analytics, audit logs, automation, campaigns, contacts, content, Google connections and product records. These are prior/future platform capabilities and must not be copied into Milestone 1 or overwritten.
+- Created a clean development branch `milestone-1-dev` from the Neon default branch. No production/default-branch data was modified.
+- Applied the additive identity migration to `milestone-1-dev` only.
+- Verified on `milestone-1-dev` that the original ten tables remain and the following five new tables exist with expected columns: `users`, `auth_sessions`, `email_verification_tokens`, `password_reset_tokens`, and `business_memberships`.
+- The existing `elevate-integration-test` branch was inspected read-only. No changes were made to it.
+
+## Current implementation checks
+- GitHub Actions successfully installed dependencies and passed ESLint on the early auth implementation.
+- The first production build correctly exposed a build-time Neon environment dependency. The database connection was changed to lazy runtime initialization.
+- A subsequent CI run passed lint but exposed a TypeScript result-type issue in the database health endpoint; that issue has been corrected and a fresh CI run is pending.
+- Database migration execution was verified directly on the isolated Neon development branch. Application registration, email delivery, browser flow and tenant-isolation tests are not yet complete.
