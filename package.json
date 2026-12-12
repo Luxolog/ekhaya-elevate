@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "test:e2e": "playwright test",
-    "test:security": "node --experimental-strip-types --test tests/website-audit-security.test.mjs"
+    "test:security": "node --experimental-strip-types --test tests/website-audit-security.test.mjs",
+    "test:prospects": "node --experimental-strip-types --test tests/prospect-pipeline.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
