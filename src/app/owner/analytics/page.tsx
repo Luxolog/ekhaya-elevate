@@ -69,10 +69,6 @@ export default async function OwnerAnalyticsPage() {
     <p className="workspace-disclaimer">Analytics are collected only when the site owner installs the tracking script and the visitor has granted consent. These figures are not estimates or third-party traffic claims.</p>
   </main>;
 }
-
-function andDateFilter() {
-  return sql`(${trackingEvents.occurredAt} >= ${new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)} OR ${trackingEvents.id} IS NULL)`;
-}
 function andDateFilterEvents(since: Date) {
   return sql`${trackingEvents.occurredAt} >= ${since} AND ${trackingEvents.referrerHost} IS NOT NULL`;
 }
