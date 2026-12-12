@@ -24,7 +24,7 @@ function ipv4IsBlocked(value: string) {
     (a === 203 && b === 0 && c === 113);
 }
 
-function ipv6ToBigInt(value: string): bigint {
+function ipv6ToGroups(value: string): number[] {
   let input = value.toLowerCase().split("%")[0];
   if (input.includes(".")) {
     const lastColon = input.lastIndexOf(":");
@@ -43,11 +43,11 @@ function ipv6ToBigInt(value: string): bigint {
   if ((halves.length === 1 && missing !== 0) || (halves.length === 2 && missing < 1)) {
     throw new Error("Invalid IPv6 address.");
   }
-  const groups = [...left, ...Array(Math.max(0, missing)).fill("0"), ...right];
-  if (groups.length !== 8 || groups.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) {
+  const parts = [...left, ...Array(Math.max(0, missing)).fill("0"), ...right];
+  if (parts.length !== 8 || parts.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) {
     throw new Error("Invalid IPv6 address.");
   }
-  return groups.reduce((total, part) => (total << 16n) | BigInt("0x" + part), 0n);
+  return parts.map((part) => Number.parseInt(part, 16));
 }
 
 export function isBlockedAddress(address: string): boolean {
@@ -56,22 +56,22 @@ export function isBlockedAddress(address: string): boolean {
   if (family === 4) return ipv4IsBlocked(value);
   if (family !== 6) return true;
 
-  const ip = ipv6ToBigInt(value);
-  const mappedPrefix = BigInt("0xffff");
-  if ((ip >> 32n) === mappedPrefix) {
-    const embedded = Number(ip & 0xffffffffn);
-    const ipv4 = [24, 16, 8, 0].map((shift) => (embedded >>> shift) & 255).join(".");
+  const groups = ipv6ToGroups(value);
+  const isIpv4Mapped = groups.slice(0, 5).every((part) => part === 0) && groups[5] === 0xffff;
+  if (isIpv4Mapped) {
+    const ipv4 = [
+      groups[6] >> 8, groups[6] & 255, groups[7] >> 8, groups[7] & 255,
+    ].join(".");
     return ipv4IsBlocked(ipv4);
   }
 
   // Only globally routable unicast space (2000::/3) is eligible.
-  if ((ip >> 125n) !== 1n) return true;
+  if (groups[0] < 0x2000 || groups[0] > 0x3fff) return true;
   // Exclude documentation, benchmarking, deprecated transition and special-purpose ranges.
-  if ((ip >> 96n) === BigInt("0x20010db8")) return true; // 2001:db8::/32
-  if ((ip >> 112n) === BigInt("0x20010002")) return true; // 2001:2::/48
-  if ((ip >> 112n) === BigInt("0x2002")) return true; // 2002::/16
-  if ((ip >> 96n) === BigInt("0x20010000") &&
-      ((ip >> 80n) & 0xffffn) <= 0x01ffn) return true; // 2001::/23
+  if (groups[0] === 0x2001 && groups[1] === 0x0db8) return true; // 2001:db8::/32
+  if (groups[0] === 0x2001 && groups[1] === 0x0002 && groups[2] === 0) return true; // 2001:2::/48
+  if (groups[0] === 0x2002) return true; // 2002::/16
+  if (groups[0] === 0x2001 && groups[1] <= 0x01ff) return true; // 2001::/23
   return false;
 }
 
