@@ -6,7 +6,7 @@ const appPath = "/elevate";
 
 async function apiJson(page: Page, path: string, init?: RequestInit) {
   return page.evaluate(async ({ path, init }) => {
-    const response = await fetch(`${window.location.origin}${appPath}${path}`, {
+    const response = await fetch(`${window.location.origin}/elevate${path}`, {
       ...init,
       credentials: "same-origin",
     });
