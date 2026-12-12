@@ -26,7 +26,16 @@ export async function POST(request: NextRequest) {
         .returning({ userId: emailVerificationTokens.userId });
       const matchedUserId = consumed[0]?.userId;
       if (!matchedUserId) return null;
-      await tx.update(users).set({ emailVerifiedAt: now, status: "active", updatedAt: now }).where(eq(users.id, matchedUserId));
+      const configuredOwnerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase();
+      const verifiedUsers = await tx.select({ emailNormalized: users.emailNormalized })
+        .from(users).where(eq(users.id, matchedUserId)).limit(1);
+      const isConfiguredOwner = !!configuredOwnerEmail && verifiedUsers[0]?.emailNormalized === configuredOwnerEmail;
+      await tx.update(users).set({
+        emailVerifiedAt: now,
+        status: "active",
+        updatedAt: now,
+        ...(isConfiguredOwner ? { owner: true } : {}),
+      }).where(eq(users.id, matchedUserId));
       return matchedUserId;
     });
     if (!userId) return NextResponse.json({ error: "The verification link is invalid, expired or already used." }, { status: 400 });
