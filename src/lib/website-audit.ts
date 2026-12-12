@@ -126,8 +126,9 @@ async function requestPinned(url: URL): Promise<{ status: number; headers: Recor
   });
 }
 
-async function safeGet(input: string) {
+async function safeGet(input: string, requiredOrigin?: string) {
   let url = new URL(input);
+  if (requiredOrigin && url.origin !== requiredOrigin) throw new Error("Cross-origin page navigation is not allowed.");
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
       (url.port && !["80", "443"].includes(url.port)) ||
       (url.protocol === "http:" && url.port === "443") ||
@@ -140,6 +141,7 @@ async function safeGet(input: string) {
       const location = result.headers.location;
       if (typeof location !== "string") return { ...result, finalUrl: url.toString() };
       url = new URL(location, url);
+      if (requiredOrigin && url.origin !== requiredOrigin) throw new Error("A page redirected outside the audited website origin.");
       if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
           (url.port && !["80", "443"].includes(url.port)) ||
           (url.protocol === "http:" && url.port === "443") ||
@@ -181,6 +183,8 @@ export type WebsiteAuditResult = {
   robotsTxt: "found" | "missing" | "unavailable"; sitemap: "found" | "missing" | "unavailable";
   securityHeaders: { strictTransportSecurity: boolean; contentSecurityPolicy: boolean; xContentTypeOptions: boolean; referrerPolicy: boolean };
   score: number; findings: { category: string; severity: "high" | "medium" | "low"; title: string; detail: string }[];
+  pagesScanned: number;
+  pages: { url: string; status: number; title: string | null; description: string | null; h1Count: number; h2Count: number; imageCount: number; imagesMissingAlt: number; internalLinks: number; externalLinks: number }[];
 };
 
 export async function auditPublicWebsite(input: string): Promise<WebsiteAuditResult> {
@@ -208,6 +212,51 @@ export async function auditPublicWebsite(input: string): Promise<WebsiteAuditRes
   let internalLinks = 0, externalLinks = 0;
   for (const href of links) {
     try { if (new URL(href, base).hostname === base.hostname) internalLinks++; else externalLinks++; } catch { /* Ignore malformed links. */ }
+  }
+
+  // Crawl a small, bounded sample of same-origin HTML pages. Every request and
+  // redirect is independently DNS-validated and pinned by safeGet/requestPinned.
+  const pageEvidence: WebsiteAuditResult["pages"] = [{
+    url: response.finalUrl, status: response.status, title, description,
+    h1Count: countMatches(html, /<h1\\b/gi), h2Count: countMatches(html, /<h2\\b/gi),
+    imageCount: imageTags.length, imagesMissingAlt, internalLinks, externalLinks,
+  }];
+  const queued = new Set<string>();
+  const candidates: string[] = [];
+  for (const href of links) {
+    try {
+      const target = new URL(href, base);
+      target.hash = "";
+      if (target.origin !== base.origin || !["http:", "https:"].includes(target.protocol)) continue;
+      if (!candidates.includes(target.toString())) candidates.push(target.toString());
+    } catch { /* Ignore malformed links. */ }
+  }
+  for (const target of candidates) {
+    if (pageEvidence.length >= 5) break;
+    if (queued.has(target)) continue;
+    queued.add(target);
+    try {
+      const page = await safeGet(target, base.origin);
+      const type = String(page.headers["content-type"] || "").toLowerCase();
+      if (!type.includes("text/html") && !type.includes("application/xhtml")) continue;
+      const pageTitleMatch = page.body.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i);
+      const pageTitle = pageTitleMatch ? decode(pageTitleMatch[1].replace(/<[^>]+>/g, "").trim()) : null;
+      const pageImages = page.body.match(/<img\\b[^>]*>/gi) || [];
+      const pageLinks = (page.body.match(/<a\\b[^>]*href=["'][^"']+["'][^>]*>/gi) || [])
+        .map((tag) => tag.match(/href=["']([^"']+)["']/i)?.[1]).filter((v): v is string => !!v);
+      let pageInternal = 0, pageExternal = 0;
+      for (const href of pageLinks) {
+        try { if (new URL(href, page.finalUrl).origin === base.origin) pageInternal++; else pageExternal++; } catch { /* Ignore malformed links. */ }
+      }
+      pageEvidence.push({
+        url: page.finalUrl, status: page.status, title: pageTitle,
+        description: meta(page.body, "description"),
+        h1Count: countMatches(page.body, /<h1\\b/gi), h2Count: countMatches(page.body, /<h2\\b/gi),
+        imageCount: pageImages.length,
+        imagesMissingAlt: pageImages.filter((tag) => !/\\balt\\s*=\\s*["'][^"']*["']/i.test(tag)).length,
+        internalLinks: pageInternal, externalLinks: pageExternal,
+      });
+    } catch { /* A failed secondary page is recorded as unavailable by omission. */ }
   }
   const findings: WebsiteAuditResult["findings"] = [];
   const add = (category: string, severity: "high" | "medium" | "low", title: string, detail: string) => findings.push({ category, severity, title, detail });
@@ -251,5 +300,6 @@ export async function auditPublicWebsite(input: string): Promise<WebsiteAuditRes
     openGraphTitle: meta(html, "og:title", "property"), openGraphDescription: meta(html, "og:description", "property"),
     structuredDataBlocks: countMatches(html, /<script\b[^>]*type=["']application\/ld\+json["']/gi),
     robotsTxt, sitemap, securityHeaders, score: Math.max(0, 100 - deductions), findings,
+    pagesScanned: pageEvidence.length, pages: pageEvidence,
   };
 }
