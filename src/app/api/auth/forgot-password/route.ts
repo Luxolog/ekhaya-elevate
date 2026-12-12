@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { passwordResetTokens, users } from "@/db/schema";
 import { createOpaqueToken, hashToken } from "@/lib/auth";
 import { sendPasswordResetEmail } from "@/lib/email";
@@ -14,12 +14,12 @@ export async function POST(request: NextRequest) {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
     const emailNormalized = parsed.data.email.trim().toLowerCase();
-    const rows = await db.select({ id: users.id, email: users.email, status: users.status })
+    const rows = await getDb().select({ id: users.id, email: users.email, status: users.status })
       .from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
     const user = rows[0];
     if (user && user.status === "active") {
       const token = createOpaqueToken();
-      await db.insert(passwordResetTokens).values({
+      await getDb().insert(passwordResetTokens).values({
         userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000),
       });
       try { await sendPasswordResetEmail(user.email, token); }
