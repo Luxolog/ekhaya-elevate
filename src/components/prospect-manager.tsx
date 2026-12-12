@@ -80,7 +80,7 @@ export default function ProspectManager(){
    </article>):<p className="workspace-muted">{items.length?"No prospects match these filters.":"No prospects have been added yet."}</p>}
   </section>
   {selected?<section className="workspace-panel">
-   <p className="workspace-kicker">PROSPECT WORKSPACE</p><h2>{selected.prospect.name}</h2><p>{selected.prospect.websiteUrl||"No website recorded"}</p><p><a className="auth-link" href={"/owner/prospects/"+selected.prospect.id+"/report/"}>Open branded prospect report</a></p>
+   <p className="workspace-kicker">PROSPECT WORKSPACE</p><h2>{selected.prospect.name}</h2><p>{selected.prospect.websiteUrl||"No website recorded"}</p><p><a className="auth-link" href={"/owner/prospects/"+selected.prospect.id+"/report/"}>Open branded prospect report</a></p><p><a className="auth-link" href={"/owner/prospects/"+selected.prospect.id+"/reports/"}>Open saved report history</a></p>
    <label>Pipeline stage<select value={selected.prospect.stage} onChange={e=>void changeStage(selected.prospect.id,e.target.value)}>{stages.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    <h3>Business and opportunity details</h3>
    <form className="website-audit-form" onSubmit={saveProfile}>
