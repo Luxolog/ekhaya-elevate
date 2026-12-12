@@ -37,6 +37,8 @@ jobs:
         run: npm run test:security
       - name: Prospect pipeline tests
         run: npm run test:prospects
+      - name: Prospect workflow and immutable report tests
+        run: npm run test:workflows
       - name: Prospect workflow tests
         run: npm run test:workflows
       - name: Production build
