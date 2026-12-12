@@ -50,6 +50,13 @@
       "when": 1797096000001,
       "tag": "0007_prospect_pipeline",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797096000002,
+      "tag": "0008_website_performance",
+      "breakpoints": true
     }
   ]
 }
