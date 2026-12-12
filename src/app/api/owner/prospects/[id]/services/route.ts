@@ -1,5 +1,5 @@
 import { NextRequest,NextResponse } from "next/server";
-import { and,desc,eq,isNull } from "drizzle-orm";
+import { and,eq,isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { prospectActivities,prospectServices,websiteProspects } from "@/db/schema";
