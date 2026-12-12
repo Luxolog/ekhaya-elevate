@@ -22,7 +22,17 @@ await sql`
     is_owner = true,
     updated_at = now()
 `;
-console.log("Isolated acceptance owner is ready.");
+const [owner] = await sql`SELECT id FROM users WHERE email_normalized = ${email}`;
+for (const key of [
+  "login-email:" + email,
+  "website-audit:" + owner.id,
+  "deployment-otp-request:" + owner.id,
+  "deployment-otp-verify:" + owner.id,
+]) {
+  const keyHash = createHash("sha256").update(key).digest("hex");
+  await sql`DELETE FROM auth_rate_limits WHERE key_hash = ${keyHash}`;
+}
+console.log("Isolated acceptance owner and rate limits are ready.");
 
 const loginEmailKeyHash = createHash("sha256").update("login-email:" + email).digest("hex");
 await sql`DELETE FROM auth_rate_limits WHERE key_hash = ${loginEmailKeyHash}`;
