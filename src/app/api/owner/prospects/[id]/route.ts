@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { prospectActivities, prospectAudits, prospectServices, websiteAudits, websiteProspects } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { sameOrigin } from "@/lib/security";
+import { normalizeProspectDomain } from "@/lib/prospect-domain";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -52,7 +53,7 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
  if(d.estimatedValue!==undefined)set.estimatedValue=d.estimatedValue;
  if(d.nextFollowUpAt!==undefined)set.nextFollowUpAt=d.nextFollowUpAt?new Date(d.nextFollowUpAt):null;
  if(d.lastContactAt!==undefined)set.lastContactAt=d.lastContactAt?new Date(d.lastContactAt):null;
- if(d.websiteUrl!==undefined){try{set.normalizedDomain=d.websiteUrl?new URL(d.websiteUrl.includes("://")?d.websiteUrl:"https://"+d.websiteUrl).hostname.toLowerCase().replace(/^www\./,""):null;}catch{return NextResponse.json({error:"Enter a valid website URL."},{status:400});}}
+ if(d.websiteUrl!==undefined){set.normalizedDomain=normalizeProspectDomain(d.websiteUrl);if(d.websiteUrl&&!set.normalizedDomain)return NextResponse.json({error:"Enter a valid website URL."},{status:400});}
  const updated=await db.update(websiteProspects).set(set).where(and(eq(websiteProspects.id,id),eq(websiteProspects.ownerUserId,user.id))).returning();
  if(d.stage&&d.stage!==existing[0].stage){
   await db.insert(prospectActivities).values({prospectId:id,ownerUserId:user.id,actorUserId:user.id,activityType:"stage_changed",title:"Pipeline stage changed",body:existing[0].stage+" → "+d.stage,metadata:{from:existing[0].stage,to:d.stage}});
