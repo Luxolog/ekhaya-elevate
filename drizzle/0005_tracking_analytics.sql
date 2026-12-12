@@ -5,11 +5,13 @@ CREATE TABLE IF NOT EXISTS tracking_sites (
   owner_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name varchar(180) NOT NULL,
   domain varchar(253) NOT NULL,
-  public_key varchar(64) NOT NULL UNIQUE,
+  public_key varchar(64) NOT NULL,
   status varchar(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused')),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS tracking_sites_public_key_uidx ON tracking_sites(public_key);
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS tracking_sites_owner_created_idx ON tracking_sites(owner_user_id, created_at);
 --> statement-breakpoint
