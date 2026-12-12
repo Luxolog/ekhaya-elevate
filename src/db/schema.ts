@@ -171,3 +171,74 @@ export const suppressionRecords = pgTable("suppression_records", {
   index("suppression_records_email_idx").on(table.email),
   index("suppression_records_phone_idx").on(table.phone),
 ]);
+
+
+/**
+ * Identity and tenant-membership foundation for Milestone 1.
+ * Passwords and one-time tokens are stored only as cryptographic hashes.
+ */
+export const users = pgTable("users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  fullName: varchar("full_name", { length: 160 }).notNull(),
+  email: varchar("email", { length: 254 }).notNull(),
+  emailNormalized: varchar("email_normalized", { length: 254 }).notNull(),
+  passwordHash: text("password_hash").notNull(),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  status: varchar("status", { length: 24 }).default("pending_verification").notNull(),
+  owner: boolean("is_owner").default(false).notNull(),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  ...timestamps,
+}, (table) => [
+  uniqueIndex("users_email_normalized_uidx").on(table.emailNormalized),
+  index("users_status_idx").on(table.status),
+]);
+
+export const authSessions = pgTable("auth_sessions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  uniqueIndex("auth_sessions_token_hash_uidx").on(table.tokenHash),
+  index("auth_sessions_user_expiry_idx").on(table.userId, table.expiresAt),
+]);
+
+export const emailVerificationTokens = pgTable("email_verification_tokens", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  uniqueIndex("email_verification_tokens_hash_uidx").on(table.tokenHash),
+  index("email_verification_tokens_user_idx").on(table.userId, table.expiresAt),
+]);
+
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamps.createdAt,
+}, (table) => [
+  uniqueIndex("password_reset_tokens_hash_uidx").on(table.tokenHash),
+  index("password_reset_tokens_user_idx").on(table.userId, table.expiresAt),
+]);
+
+export const businessMemberships = pgTable("business_memberships", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: varchar("role", { length: 24 }).default("owner").notNull(),
+  createdAt: timestamps.createdAt,
+  updatedAt: timestamps.updatedAt,
+}, (table) => [
+  uniqueIndex("business_memberships_business_user_uidx").on(table.businessId, table.userId),
+  index("business_memberships_user_idx").on(table.userId, table.createdAt),
+  index("business_memberships_business_role_idx").on(table.businessId, table.role),
+]);
