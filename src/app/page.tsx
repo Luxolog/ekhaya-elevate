@@ -36,7 +36,7 @@ export default function Home() {
     <main className="site-shell">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="Ekhaya Elevate home">
-          <span className="brand-mark"><Sparkles size={19} /></span>
+          <span className="brand-mark" aria-hidden="true"><BarChart3 size={20} strokeWidth={2.4} /></span>
           <span>ekhaya<span className="brand-light">elevate</span></span>
         </Link>
         <nav className="nav-links" aria-label="Main navigation">
@@ -101,7 +101,7 @@ export default function Home() {
 
       <section className="closing-cta" id="get-started"><div className="closing-icon"><Sparkles size={22} /></div><div><div className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h2>Give your business the visibility it deserves.</h2><p>Build a stronger digital presence, one clear action at a time.</p></div><a className="button button-dark" href="mailto:hello@ekhayatech.co.za?subject=Ekhaya%20Elevate%20early%20access">Request early access <ArrowUpRight size={16} /></a></section>
 
-      <footer className="footer"><Link className="brand footer-brand" href="/"><span className="brand-mark"><Sparkles size={16} /></span><span>ekhaya<span className="brand-light">elevate</span></span></Link><span>Part of Ekhaya Technologies</span><span>© {new Date().getFullYear()} Ekhaya Technologies</span></footer>
+      <footer className="footer"><Link className="brand footer-brand" href="/"><span className="brand-mark" aria-hidden="true"><BarChart3 size={17} strokeWidth={2.4} /></span><span>ekhaya<span className="brand-light">elevate</span></span></Link><span>Part of Ekhaya Technologies</span><span>© {new Date().getFullYear()} Ekhaya Technologies</span></footer>
     </main>
   );
 }
