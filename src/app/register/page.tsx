@@ -11,6 +11,7 @@ export default function RegisterPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [resending, setResending] = useState(false);
 
   async function resendVerification() {
@@ -32,7 +33,10 @@ export default function RegisterPage() {
         body: JSON.stringify({ fullName, email, password, acceptTerms }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Registration failed.");
+      if (!response.ok) {
+        if (response.status === 503) setNeedsVerification(true);
+        throw new Error(data.error || "Registration failed.");
+      }
       setMessage(data.message); setSuccess(true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Registration failed.");
@@ -44,7 +48,7 @@ export default function RegisterPage() {
     <p className="auth-eyebrow">YOUR BUSINESS DESERVES TO BE FOUND</p>
     <h1>Create your merchant account</h1>
     <p className="auth-muted">Start your 14-day trial. You do not need a website or Google Business Profile to register.</p>
-    {success ? <div role="status" className="auth-message">{message}<p>Check your inbox and spam folder for the verification email.</p><button type="button" className="auth-button auth-button-secondary" disabled={resending} onClick={resendVerification}>{resending ? "Sending…" : "Resend verification email"}</button><p>{message}</p><Link className="auth-button" href="/login/">Go to sign in</Link></div> : <form onSubmit={submit}>
+    {success || needsVerification ? <div role="status" className="auth-message">{message}<p>{needsVerification ? "Your account has been created, but email delivery failed. Once SMTP is configured, use the button below to send a fresh verification link." : "Check your inbox and spam folder for the verification email."}</p><button type="button" className="auth-button auth-button-secondary" disabled={resending} onClick={resendVerification}>{resending ? "Sending…" : "Resend verification email"}</button><p>{message}</p><Link className="auth-button" href="/login/">Go to sign in</Link></div> : <form onSubmit={submit}>
       <label>Full name<input autoComplete="name" required minLength={2} maxLength={160} value={fullName} onChange={e=>setFullName(e.target.value)} /></label>
       <label>Email address<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} /></label>
       <label>Password<input type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} /><small>Use at least 12 characters.</small></label>
