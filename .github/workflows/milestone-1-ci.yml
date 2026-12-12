@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - milestone-1-foundation
+      - feat/elevate-milestones-3-5
   pull_request:
     branches:
       - main
+      - feat/elevate-milestones-3-5
 
 permissions:
   contents: read
