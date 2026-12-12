@@ -28,10 +28,10 @@ export async function allowAttempt(key: string, limit: number, windowMs = 15 * 6
 
 export async function sameOrigin(request: Request & { nextUrl?: URL }) {
   const origin = request.headers.get("origin");
-  if (!origin) return true;
+  if (!origin) return false;
   try {
-    const expectedHost = request.nextUrl?.host ?? new URL(request.url).host;
-    return new URL(origin).host === expectedHost;
+    const requestUrl = request.nextUrl ?? new URL(request.url);
+    return new URL(origin).origin === requestUrl.origin;
   } catch {
     return false;
   }
