@@ -227,7 +227,7 @@ export async function auditPublicWebsite(input: string): Promise<WebsiteAuditRes
   const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? decode(titleMatch[1].replace(/<[^>]+>/g, "").trim()) : null;
   const description = meta(html, "description");
-  const canonicalTag = (html.match(/<link\\b[^>]*>/gi) || []).find((tag) => (readAttribute(tag, "rel") || "").toLowerCase().split(/\\s+/).includes("canonical"));
+  const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find((tag) => (readAttribute(tag, "rel") || "").toLowerCase().split(/\s+/).includes("canonical"));
   const canonicalHref = canonicalTag ? readAttribute(canonicalTag, "href") : null;
   const canonical = canonicalHref ? new URL(canonicalHref, response.finalUrl).toString() : null;
   const robotsMeta = meta(html, "robots");
