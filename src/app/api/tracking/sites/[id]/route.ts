@@ -1,8 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { businessMemberships, trackingSites } from "@/db/schema";
+import { businessMemberships, trackingSites, trackingSiteVerifications } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { allowAttempt, sameOrigin } from "@/lib/security";
 
@@ -59,6 +59,14 @@ export async function PATCH(
 
   if (!isSiteOwner && !isPlatformOwner && !isBusinessMember) {
     return NextResponse.json({ error: "Tracking site not found." }, { status: 404 });
+  }
+
+  if (parsed.data.status === "active") {
+    const verified = await db.select({ id: trackingSiteVerifications.id }).from(trackingSiteVerifications)
+      .where(and(eq(trackingSiteVerifications.siteId, id), eq(trackingSiteVerifications.verifiedAt, sql`(SELECT max(verified_at) FROM tracking_site_verifications WHERE site_id = ${id})`))).limit(1);
+    if (!verified.length) {
+      return NextResponse.json({ error: "Domain ownership must be verified before tracking can be activated." }, { status: 409 });
+    }
   }
 
   const [updated] = await db.update(trackingSites).set({
