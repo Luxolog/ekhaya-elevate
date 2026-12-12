@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, isNull, max } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { prospectAudits, prospectReports, prospectServices, websiteAudits, websiteProspects } from "@/db/schema";
+import { prospectAudits, prospectReports, prospectServices, websiteAudits, websitePerformanceAudits, websiteProspects } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { allowAttempt, sameOrigin } from "@/lib/security";
 import { buildProspectReportSnapshot } from "@/lib/prospect-workflows";
@@ -50,16 +50,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         .innerJoin(websiteAudits, eq(websiteAudits.id, prospectAudits.auditId))
         .where(and(eq(prospectAudits.prospectId, id), eq(prospectAudits.ownerUserId, user.id), eq(websiteAudits.ownerUserId, user.id)))
         .orderBy(desc(websiteAudits.createdAt)).limit(1);
+      const audit = linked[0]?.audit ?? null;
+      const performanceRows = audit ? await tx.select().from(websitePerformanceAudits)
+        .where(and(eq(websitePerformanceAudits.websiteAuditId, audit.id), eq(websitePerformanceAudits.ownerUserId, user.id)))
+        .orderBy(desc(websitePerformanceAudits.createdAt)).limit(1) : [];
+      const performance = performanceRows[0] ?? null;
       const services = await tx.select().from(prospectServices)
         .where(and(eq(prospectServices.prospectId, id), eq(prospectServices.ownerUserId, user.id)))
         .orderBy(desc(prospectServices.createdAt));
       const versionRows = await tx.select({ latest: max(prospectReports.version) }).from(prospectReports)
         .where(and(eq(prospectReports.prospectId, id), eq(prospectReports.ownerUserId, user.id)));
-      const audit = linked[0]?.audit ?? null;
       const version = Number(versionRows[0]?.latest ?? 0) + 1;
       const snapshot = buildProspectReportSnapshot({
         prospect,
         audit,
+        performance,
         services,
       });
       const title = parsed.data.title ?? `Website Opportunity Report — ${prospect.name}`;
