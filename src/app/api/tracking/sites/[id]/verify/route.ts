@@ -13,7 +13,7 @@ import { allowAttempt, sameOrigin } from "@/lib/security";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function isPublicIp(address: string) {
+function isPublicIp(address: string): boolean {
   const version = isIP(address);
   if (version === 4) {
     const parts = address.split(".").map(Number);
