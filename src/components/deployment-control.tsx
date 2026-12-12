@@ -51,7 +51,7 @@ export default function DeploymentControl() {
       </form> : <form onSubmit={verifyCode} style={{ display: "grid", gap: 12 }}>
         <p className="auth-muted">A six-digit code has been sent to your configured owner email. It expires in 10 minutes and allows up to 5 attempts.</p>
         <label htmlFor="deployment-otp">One-time password</label>
-        <input id="deployment-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={code} onChange={e=>setCode(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="000000" required />
+        <input id="deployment-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="000000" required />
         <button className="auth-button" type="submit" disabled={busy || code.length !== 6}>{busy ? "Verifying…" : "Verify code"}</button>
       </form>}
     {message && <p role="status" className="auth-muted">{message}</p>}
