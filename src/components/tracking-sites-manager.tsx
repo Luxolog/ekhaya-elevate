@@ -13,6 +13,7 @@ type Site = {
   uniqueVisitors?: number;
   createdAt?: string;
 };
+type Verification = { siteId: string; token: string; dns: { host: string; type: string; value: string }; html: { url: string; content: string }; expiresAt: string };
 
 export default function TrackingSitesManager({ businessId }: { businessId?: string }) {
   const [sites, setSites] = useState<Site[]>([]);
@@ -21,7 +22,8 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [updatingSiteId, setUpdatingSiteId] = useState<string | null>(null);\n  const [verification, setVerification] = useState<Verification | null>(null);
+  const [updatingSiteId, setUpdatingSiteId] = useState<string | null>(null);
+  const [verification, setVerification] = useState<Verification | null>(null);
 
   const loadSites = useCallback(async () => {
     setLoading(true);
