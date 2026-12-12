@@ -16,6 +16,6 @@ export default async function WebsiteIntelligencePage() {
       <aside className="workspace-score"><span>WORKSTREAM</span><strong>WI-1</strong><small>Public website audit foundation</small></aside>
     </section>
     <WebsiteIntelligenceManager />
-    <p className="workspace-disclaimer">This initial scanner assesses public homepage signals only. It does not crawl an entire site, claim keyword rankings, estimate traffic, measure Core Web Vitals or access private Search Console data.</p>
+    <p className="workspace-disclaimer">The scanner samples up to five same-origin public HTML pages. It does not crawl an entire site, claim keyword rankings, estimate traffic, measure Core Web Vitals or access private Search Console data.</p>
   </main>;
 }
