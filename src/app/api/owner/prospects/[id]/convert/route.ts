@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { businesses, businessMemberships, prospectActivities, users, websiteProspects } from "@/db/schema";
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (["not_interested", "lost"].includes(prospect.stage)) return { kind: "ineligible" as const };
       const domain = normalizeProspectDomain(prospect.websiteUrl);
       const existingBusinesses = domain
-        ? await tx.select().from(businesses).where(isNull(businesses.websiteUrl).not()).limit(500)
+        ? await tx.select().from(businesses).where(isNotNull(businesses.websiteUrl)).limit(500)
         : [];
       let business = existingBusinesses.find((item) => normalizeProspectDomain(item.websiteUrl) === domain) ?? null;
       let businessCreated = false;
