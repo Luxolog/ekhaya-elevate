@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { businessMemberships, trackingSites } from "@/db/schema";
+import { businessMemberships, trackingEvents, trackingSites } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { sameOrigin } from "@/lib/security";
 
@@ -23,23 +23,42 @@ function normaliseDomain(value: string) {
   return value.replace(/^https?:\/\//i, "").split("/")[0].split(":")[0].toLowerCase().replace(/^www\./, "");
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Please sign in to continue." }, { status: 401 });
 
+  const requestedBusinessId = request.nextUrl.searchParams.get("businessId");
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const stats = {
+    views: sql<number>`count(${trackingEvents.id})::int`,
+    uniqueVisitors: sql<number>`count(distinct ${trackingEvents.visitorHash})::int`,
+  };
+
   if (user.owner) {
-    const sites = await getDb().select().from(trackingSites)
+    const sites = await getDb().select({
+      id: trackingSites.id, businessId: trackingSites.businessId, name: trackingSites.name,
+      domain: trackingSites.domain, publicKey: trackingSites.publicKey, status: trackingSites.status,
+      createdAt: trackingSites.createdAt, ...stats,
+    }).from(trackingSites)
+      .leftJoin(trackingEvents, and(eq(trackingEvents.siteId, trackingSites.id), gte(trackingEvents.occurredAt, since)))
+      .where(requestedBusinessId ? eq(trackingSites.businessId, requestedBusinessId) : undefined)
+      .groupBy(trackingSites.id)
       .orderBy(desc(trackingSites.createdAt)).limit(100);
     return NextResponse.json({ sites });
   }
 
+  const conditions = requestedBusinessId
+    ? and(eq(businessMemberships.userId, user.id), eq(trackingSites.businessId, requestedBusinessId))
+    : eq(businessMemberships.userId, user.id);
   const sites = await getDb().select({
     id: trackingSites.id, businessId: trackingSites.businessId, name: trackingSites.name,
     domain: trackingSites.domain, publicKey: trackingSites.publicKey, status: trackingSites.status,
-    createdAt: trackingSites.createdAt,
+    createdAt: trackingSites.createdAt, ...stats,
   }).from(trackingSites)
     .innerJoin(businessMemberships, eq(businessMemberships.businessId, trackingSites.businessId))
-    .where(eq(businessMemberships.userId, user.id))
+    .leftJoin(trackingEvents, and(eq(trackingEvents.siteId, trackingSites.id), gte(trackingEvents.occurredAt, since)))
+    .where(conditions)
+    .groupBy(trackingSites.id)
     .orderBy(desc(trackingSites.createdAt)).limit(100);
   return NextResponse.json({ sites });
 }
