@@ -34,6 +34,6 @@ export default function LoginPage() {
       {message && <p role="alert" className="auth-error">{message}</p>}
       <button className="auth-button" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
     </form>
-    <p className="auth-muted auth-bottom">New to Elevate? <Link href="/register/">Create a merchant account</Link></p>
+    <p className="auth-muted auth-bottom"><Link href="/forgot-password/">Forgot your password?</Link></p><p className="auth-muted auth-bottom">New to Elevate? <Link href="/register/">Create a merchant account</Link></p>
   </section></main>;
 }
