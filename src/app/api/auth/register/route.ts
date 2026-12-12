@@ -30,14 +30,17 @@ export async function POST(request: NextRequest) {
     const existing = await getDb().select({ id: users.id }).from(users).where(eq(users.emailNormalized, emailNormalized)).limit(1);
     if (existing.length) return NextResponse.json({ error: "An account with this email already exists. Try signing in or contact support." }, { status: 409 });
     const passwordHash = await hash(parsed.data.password, 12);
-    const inserted = await getDb().insert(users).values({
-      fullName, email, emailNormalized, passwordHash, status: "pending_verification", owner: false,
-    }).returning({ id: users.id });
-    const userId = inserted[0]?.id;
-    if (!userId) throw new Error("Could not create the account.");
     const token = createOpaqueToken();
-    await getDb().insert(emailVerificationTokens).values({
-      userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    const userId = await getDb().transaction(async (tx) => {
+      const inserted = await tx.insert(users).values({
+        fullName, email, emailNormalized, passwordHash, status: "pending_verification", owner: false,
+      }).returning({ id: users.id });
+      const createdUserId = inserted[0]?.id;
+      if (!createdUserId) throw new Error("Could not create the account.");
+      await tx.insert(emailVerificationTokens).values({
+        userId: createdUserId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      });
+      return createdUserId;
     });
     try {
       await sendVerificationEmail(email, token);
