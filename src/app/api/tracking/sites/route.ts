@@ -29,7 +29,6 @@ export async function GET() {
 
   if (user.owner) {
     const sites = await getDb().select().from(trackingSites)
-      .where(eq(trackingSites.ownerUserId, user.id))
       .orderBy(desc(trackingSites.createdAt)).limit(100);
     return NextResponse.json({ sites });
   }
