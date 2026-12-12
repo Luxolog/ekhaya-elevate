@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { prospectActivities, prospectAudits, websiteAudits, websiteProspects } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { allowAttempt, sameOrigin } from "@/lib/security";
+import { normalizeProspectDomain } from "@/lib/prospect-domain";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,12 +23,6 @@ async function ownerOnly() {
   const configuredOwner = process.env.OWNER_EMAIL?.trim().toLowerCase();
   return user && user.owner && configuredOwner && user.email.toLowerCase() === configuredOwner ? user : null;
 }
-function normalizeDomain(value?: string | null) {
-  if (!value) return null;
-  try { return new URL(value.includes("://") ? value : "https://" + value).hostname.toLowerCase().replace(/^www\./, ""); }
-  catch { return null; }
-}
-
 const createSchema = z.object({
   name:z.string().trim().min(1).max(180),
   websiteUrl:z.string().trim().max(2048).nullable().optional(),
@@ -61,7 +56,7 @@ export async function POST(request:NextRequest) {
   if(!(await allowAttempt("prospect-create:"+user.id,30))) return NextResponse.json({error:"Too many requests."},{status:429});
   const parsed=createSchema.safeParse(await request.json().catch(()=>null));
   if(!parsed.success) return NextResponse.json({error:"Check the prospect details and try again.",issues:parsed.error.flatten()},{status:400});
-  const data=parsed.data, domain=normalizeDomain(data.websiteUrl);
+  const data=parsed.data, domain=normalizeProspectDomain(data.websiteUrl);
   const db=getDb();
   if(domain){
     const duplicate=await db.select({id:websiteProspects.id,name:websiteProspects.name})
