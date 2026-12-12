@@ -6,7 +6,7 @@ import Link from "next/link";
 
 type BusinessForm = {
   id:string; name:string; category:string; industry:string; description:string; positioningStatement:string;
-  socialBio:string; seoTitle:string; seoDescription:string; servicesText:string; keywordsText:string; websiteUrl:string;
+  socialBio:string; seoTitle:string; seoDescription:string; servicesText:string; keywordsText:string; websiteUrl:string; logoUrl:string;
   email:string; phone:string; whatsapp:string; province:string; city:string; address:string;
   hasGoogleBusinessProfile:boolean|null; facebook:string; instagram:string; tiktok:string; linkedin:string;
 };
@@ -40,6 +40,7 @@ export default function EditBusinessForm({business}:{business:BusinessForm}) {
     <label>SEO page title<input maxLength={70} value={form.seoTitle} onChange={e=>update("seoTitle",e.target.value)} /></label>
     <label>SEO description<textarea rows={2} maxLength={170} value={form.seoDescription} onChange={e=>update("seoDescription",e.target.value)} /></label>
     <label>Website<input type="url" value={form.websiteUrl} onChange={e=>update("websiteUrl",e.target.value)} /></label>
+    <label>Business logo URL<input type="url" value={form.logoUrl} onChange={e=>update("logoUrl",e.target.value)} placeholder="https://your-domain.co.za/logo.png" /></label>
     <label>Business email<input type="email" value={form.email} onChange={e=>update("email",e.target.value)} /></label>
     <label>Phone<input value={form.phone} onChange={e=>update("phone",e.target.value)} /></label>
     <label>WhatsApp<input value={form.whatsapp} onChange={e=>update("whatsapp",e.target.value)} /></label>

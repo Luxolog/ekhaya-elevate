@@ -1,8 +1,10 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
+  activityLogs,
   auditRecommendations,
   generatedContent,
   businesses,
@@ -36,6 +38,7 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
     phone: businesses.phone,
     whatsapp: businesses.whatsapp,
     websiteUrl: businesses.websiteUrl,
+    logoUrl: businesses.logoUrl,
     category: businessProfiles.primaryCategory,
     description: businessProfiles.longDescription,
     services: businessProfiles.services,
@@ -76,6 +79,9 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
       .where(eq(auditRecommendations.auditId, latestAudit.id))
       .orderBy(desc(auditRecommendations.createdAt))
     : [];
+  const recommendationHistory = await getDb().select({ entityId: activityLogs.entityId, details: activityLogs.details, createdAt: activityLogs.createdAt })
+    .from(activityLogs).where(and(eq(activityLogs.businessId, businessId), eq(activityLogs.action, "visibility.recommendation_status_updated")))
+    .orderBy(desc(activityLogs.createdAt)).limit(100);
   const drafts = await getDb().select({
     id: generatedContent.id,
     contentType: generatedContent.contentType,
@@ -107,7 +113,7 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
       <section className="workspace-hero">
         <div>
           <p className="auth-eyebrow">YOUR MARKETING WORKSPACE</p>
-          <h1>{business.name}</h1>
+          <div className="workspace-brand-heading">{business.logoUrl && <Image src={business.logoUrl} alt={business.name + " logo"} width={64} height={64} unoptimized />}<h1>{business.name}</h1></div>
           <p>{[business.category, business.industry, business.city].filter(Boolean).join(" · ")}</p>
           <div className="workspace-actions">
             <Link className="auth-button workspace-secondary" href={"/businesses/" + businessId + "/edit/"}>Complete business profile</Link>
@@ -170,6 +176,7 @@ export default async function BusinessWorkspacePage({ params }: { params: Promis
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
                   <small>{item.category.replaceAll("_", " ")}</small>
+                  <details className="workspace-recommendation-history"><summary>View status history and evidence</summary><p>Audit evidence: {JSON.stringify(item.evidence || {})}</p>{recommendationHistory.filter(entry => entry.entityId === item.id).map((entry,index)=><p key={entry.entityId+"-"+index}>Status: {String((entry.details as Record<string,unknown>)?.status || "updated")} · {formatDate(entry.createdAt)}</p>)}{!recommendationHistory.some(entry=>entry.entityId===item.id)&&<p>No status changes recorded yet.</p>}</details>
                 </div>
                 <form action={updateRecommendationAction} className="workspace-status-form">
                   <input type="hidden" name="businessId" value={businessId} />

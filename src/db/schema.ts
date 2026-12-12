@@ -25,6 +25,7 @@ export const businesses = pgTable("businesses", {
   legalName: varchar("legal_name", { length: 220 }),
   industry: varchar("industry", { length: 120 }),
   websiteUrl: text("website_url"),
+  logoUrl: text("logo_url"),
   email: varchar("email", { length: 254 }),
   phone: varchar("phone", { length: 40 }),
   whatsapp: varchar("whatsapp", { length: 40 }),

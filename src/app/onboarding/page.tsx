@@ -8,7 +8,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [form, setForm] = useState({
     name:"", category:"", industry:"", description:"", positioningStatement:"", socialBio:"", seoTitle:"", seoDescription:"",
-    servicesText:"", keywordsText:"", websiteUrl:"", email:"", phone:"",
+    servicesText:"", keywordsText:"", websiteUrl:"", logoUrl:"", email:"", phone:"",
     whatsapp:"", countryCode:"ZA", province:"", city:"", address:"", hasGoogleBusinessProfile:null as boolean|null,
     facebook:"", instagram:"", tiktok:"", linkedin:"",
   });
@@ -41,6 +41,7 @@ export default function OnboardingPage() {
       <label>SEO page title<input value={form.seoTitle} onChange={e=>update("seoTitle",e.target.value)} maxLength={70} /></label>
       <label>SEO description<textarea value={form.seoDescription} onChange={e=>update("seoDescription",e.target.value)} rows={2} maxLength={170} /></label>
       <label>Website (optional)<input type="url" value={form.websiteUrl} onChange={e=>update("websiteUrl",e.target.value)} placeholder="https://" /></label>
+      <label>Business logo URL (optional)<input type="url" value={form.logoUrl} onChange={e=>update("logoUrl",e.target.value)} placeholder="https://your-domain.co.za/logo.png" /></label>
       <label>Business email<input type="email" value={form.email} onChange={e=>update("email",e.target.value)} /></label>
       <label>Phone<input value={form.phone} onChange={e=>update("phone",e.target.value)} /></label>
       <label>WhatsApp<input value={form.whatsapp} onChange={e=>update("whatsapp",e.target.value)} /></label>

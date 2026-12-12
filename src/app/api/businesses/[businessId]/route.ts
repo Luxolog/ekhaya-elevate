@@ -23,6 +23,7 @@ const schema = z.object({
   services: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
   keywords: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
   websiteUrl: z.union([httpUrl, z.literal("")]).optional(),
+  logoUrl: z.union([httpUrl, z.literal("")]).optional(),
   email: z.union([z.email(), z.literal("")]).optional(),
   phone: z.string().max(40).optional(),
   whatsapp: z.string().max(40).optional(),
@@ -52,6 +53,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ b
       if (value.name !== undefined) businessUpdate.name = value.name;
       if (value.industry !== undefined) businessUpdate.industry = value.industry;
       if (value.websiteUrl !== undefined) businessUpdate.websiteUrl = value.websiteUrl || null;
+      if (value.logoUrl !== undefined) businessUpdate.logoUrl = value.logoUrl || null;
       if (value.email !== undefined) businessUpdate.email = value.email || null;
       if (value.phone !== undefined) businessUpdate.phone = value.phone || null;
       if (value.whatsapp !== undefined) businessUpdate.whatsapp = value.whatsapp || null;

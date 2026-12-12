@@ -23,6 +23,7 @@ const schema = z.object({
   services: z.array(z.string().trim().min(1).max(120)).max(30).optional().default([]),
   keywords: z.array(z.string().trim().min(1).max(100)).max(30).optional().default([]),
   websiteUrl: z.union([httpUrl, z.literal("")]).optional().default(""),
+  logoUrl: z.union([httpUrl, z.literal("")]).optional().default(""),
   email: z.union([z.email(), z.literal("")]).optional().default(""),
   phone: z.string().max(40).optional().default(""),
   whatsapp: z.string().max(40).optional().default(""),
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     const result = await getDb().transaction(async (tx) => {
       const created = await tx.insert(businesses).values({
-        name: value.name, slug, industry: value.industry, websiteUrl: value.websiteUrl || null,
+        name: value.name, slug, industry: value.industry, websiteUrl: value.websiteUrl || null, logoUrl: value.logoUrl || null,
         email: value.email || user.email, phone: value.phone || null, whatsapp: value.whatsapp || null,
         countryCode: value.countryCode.toUpperCase(), province: value.province || null, city: value.city || null,
         address: value.address || null, hasGoogleBusinessProfile: value.hasGoogleBusinessProfile,
