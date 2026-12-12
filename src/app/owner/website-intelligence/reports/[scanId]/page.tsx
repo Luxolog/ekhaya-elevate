@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { websiteProspects, websiteScans } from "@/db/schema";
 import { requireOwner } from "@/lib/owner";
+import PrintReportButton from "../../print-report-button";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export default async function WebsiteScanReportPage({ params }: { params: Promis
     <article className="auth-card" style={{ width: "100%", maxWidth: 920 }}>
       <nav className="no-print" style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
         <Link className="auth-link" href="/owner/website-intelligence/">← Website Intelligence</Link>
-        <button className="auth-button" onClick="window.print()" type="button">Print / Save as PDF</button>
+        <PrintReportButton />
       </nav>
       <p className="auth-eyebrow" style={{ marginTop: 28 }}>EKHAYA ELEVATE · WEBSITE INTELLIGENCE</p>
       <h1>Website visibility audit</h1>
