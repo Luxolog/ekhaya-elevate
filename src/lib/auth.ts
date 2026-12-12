@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { authSessions, users } from "@/db/schema";
 
 export const SESSION_COOKIE = "ekhaya_elevate_session";
@@ -18,7 +18,7 @@ export function createOpaqueToken() {
 export async function createSession(userId: string) {
   const token = createOpaqueToken();
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
-  await db.insert(authSessions).values({ userId, tokenHash: hashToken(token), expiresAt });
+  await getDb().insert(authSessions).values({ userId, tokenHash: hashToken(token), expiresAt });
   return { token, expiresAt };
 }
 
@@ -27,7 +27,7 @@ export async function getCurrentUser() {
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const now = new Date();
-  const rows = await db.select({
+  const rows = await getDb().select({
     id: users.id,
     fullName: users.fullName,
     email: users.email,
@@ -46,7 +46,7 @@ export async function getCurrentUser() {
 }
 
 export async function revokeSession(token: string) {
-  await db.update(authSessions)
+  await getDb().update(authSessions)
     .set({ revokedAt: new Date() })
     .where(and(eq(authSessions.tokenHash, hashToken(token)), isNull(authSessions.revokedAt)));
 }
