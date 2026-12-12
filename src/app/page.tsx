@@ -44,7 +44,7 @@ export default function Home() {
           <a href="#how-it-works">How it works</a>
           <a href="#pricing">Pricing</a>
         </nav>
-        <a className="button button-dark button-small" href="#get-started">Get started <ArrowUpRight size={15} /></a>
+        <a className="button button-dark button-small" href="/register/">Get started <ArrowUpRight size={15} /></a>
       </header>
 
       <section className="hero">
@@ -53,7 +53,7 @@ export default function Home() {
           <h1>Make your brand <span>impossible to ignore.</span></h1>
           <p className="hero-intro">Your business deserves to be found. Ekhaya Elevate brings your online presence, brand messaging and practical marketing actions into one focused workspace.</p>
           <div className="hero-actions">
-            <a className="button button-primary" href="#get-started">Start your free 14-day trial <ChevronRight size={17} /></a>
+            <a className="button button-primary" href="/register/">Start your free 14-day trial <ChevronRight size={17} /></a>
             <a className="text-link" href="#platform">Explore the platform <ArrowUpRight size={15} /></a>
           </div>
           <div className="hero-proof"><ShieldCheck size={17} /> No payment details to start your trial</div>
@@ -99,7 +99,7 @@ export default function Home() {
         <div className="price-card"><span>AFTER YOUR FREE TRIAL</span><div><strong>R199</strong><small>once-off activation</small></div><div><strong>R99</strong><small>per month · billed on the 1st</small></div><small className="price-footnote">5-day payment grace period. No payment details required to begin the trial.</small></div>
       </section>
 
-      <section className="closing-cta" id="get-started"><div className="closing-icon"><Sparkles size={22} /></div><div><div className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h2>Give your business the visibility it deserves.</h2><p>Build a stronger digital presence, one clear action at a time.</p></div><a className="button button-dark" href="mailto:hello@ekhayatech.co.za?subject=Ekhaya%20Elevate%20early%20access">Request early access <ArrowUpRight size={16} /></a></section>
+      <section className="closing-cta" id="get-started"><div className="closing-icon"><Sparkles size={22} /></div><div><div className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h2>Give your business the visibility it deserves.</h2><p>Build a stronger digital presence, one clear action at a time.</p></div><a className="button button-dark" href="/register/">Request early access <ArrowUpRight size={16} /></a></section>
 
       <footer className="footer"><Link className="brand footer-brand" href="/"><span className="brand-mark"><Sparkles size={16} /></span><span>ekhaya<span className="brand-light">elevate</span></span></Link><span>Part of Ekhaya Technologies</span><span>© {new Date().getFullYear()} Ekhaya Technologies</span></footer>
     </main>
