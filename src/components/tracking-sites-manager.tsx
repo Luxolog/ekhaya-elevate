@@ -21,7 +21,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [updatingSiteId, setUpdatingSiteId] = useState<string | null>(null);
+  const [updatingSiteId, setUpdatingSiteId] = useState<string | null>(null);\n  const [verification, setVerification] = useState<Verification | null>(null);
 
   const loadSites = useCallback(async () => {
     setLoading(true);
@@ -54,7 +54,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
         setMessage(data.error || "Could not add this website.");
         return;
       }
-      setMessage("Tracking site created. Install the script only on a website you own or have permission to measure.");
+      setVerification({ siteId: data.site.id, token: data.verification.dns.value.split("=").slice(1).join("="), dns: data.verification.dns, html: data.verification.html, expiresAt: data.verification.expiresAt });\n      setMessage("Website added. Tracking is disabled until domain ownership is verified.");
       setName("");
       setDomain("");
       await loadSites();
@@ -65,7 +65,7 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
     }
   }
 
-  async function updateSiteStatus(site: Site) {
+  async function verifySite(method: "dns_txt" | "html_file") {\n    if (!verification) return;\n    setUpdatingSiteId(verification.siteId);\n    setMessage("");\n    try {\n      const response = await fetch("/elevate/api/tracking/sites/" + encodeURIComponent(verification.siteId) + "/verify/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ method, token: verification.token }) });\n      const data = await response.json();\n      if (!response.ok) { setMessage(data.error || "Domain verification failed."); return; }\n      setMessage("Domain ownership verified. Tracking can now be installed, subject to visitor consent.");\n      setVerification(null);\n      await loadSites();\n    } catch { setMessage("Could not connect to Ekhaya Elevate."); }\n    finally { setUpdatingSiteId(null); }\n  }\n\n  async function updateSiteStatus(site: Site) {
     const nextStatus = site.status === "active" ? "paused" : "active";
     setUpdatingSiteId(site.id);
     setMessage("");
@@ -113,14 +113,16 @@ export default function TrackingSitesManager({ businessId }: { businessId?: stri
       <label>Website domain<input value={domain} onChange={(event) => setDomain(event.target.value)} required placeholder="example.co.za" /></label>
       <button className="auth-button" type="submit" disabled={saving}>{saving ? "Adding website…" : "Add tracking site"}</button>
     </form>
-    {message && <p className="workspace-muted" role="status">{message}</p>}
+    {message && <p className="workspace-muted" role="status">{message}</p>}\n    {verification && <article className="tracking-site-card">\n      <strong>Verify {verification.dns.host.replace("_ekhaya-elevate-verification.", "")}</strong>\n      <p>Verification expires {new Date(verification.expiresAt).toLocaleString()}.</p>\n      <p><strong>DNS TXT record</strong></p>\n      <p>Host: <code>{verification.dns.host}</code></p>\n      <p>Value: <code>{verification.dns.value}</code></p>\n      <button className="auth-button" type="button" disabled={updatingSiteId === verification.siteId} onClick={() => void verifySite("dns_txt")}>Verify DNS TXT</button>\n      <p><strong>Or HTML file</strong></p>\n      <p>Publish the exact token at <code>{verification.html.url}</code></p>\n      <p>File content: <code>{verification.html.content}</code></p>\n      <button className="auth-button workspace-secondary" type="button" disabled={updatingSiteId === verification.siteId} onClick={() => void verifySite("html_file")}>Verify HTML file</button>\n    </article>}
     <div className="tracking-site-list">
       {loading ? <p className="workspace-muted">Loading tracking sites…</p> : sites.length ? sites.map((site) => <article className="tracking-site-card" key={site.id}>
         <div><strong>{site.name}</strong><span>{site.domain} · {site.status}</span></div>\n        <p>{site.views ?? 0} page views · {site.uniqueVisitors ?? 0} unique browsers in the last 30 days</p>
-        <label>Install on the authorised website<textarea readOnly rows={2} value={snippet(site)} onFocus={(event) => event.currentTarget.select()} /></label>
-        <div className="tracking-site-actions"><button className="auth-button workspace-secondary" type="button" onClick={() => void copy(snippet(site))}>Copy tracking snippet</button><button className="auth-button workspace-secondary" type="button" disabled={updatingSiteId === site.id} onClick={() => void updateSiteStatus(site)}>{updatingSiteId === site.id ? "Updating…" : site.status === "active" ? "Pause tracking" : "Resume tracking"}</button></div>
+        {site.status === "active" || site.status === "paused" ? <>
+          <label>Install on the verified website<textarea readOnly rows={2} value={snippet(site)} onFocus={(event) => event.currentTarget.select()} /></label>
+          <div className="tracking-site-actions"><button className="auth-button workspace-secondary" type="button" onClick={() => void copy(snippet(site))}>Copy tracking snippet</button><button className="auth-button workspace-secondary" type="button" disabled={updatingSiteId === site.id} onClick={() => void updateSiteStatus(site)}>{updatingSiteId === site.id ? "Updating…" : site.status === "active" ? "Pause tracking" : "Resume tracking"}</button></div>
+          <small>After adding the script, connect your website&apos;s consent banner to <code>window.EkhayaAnalyticsConsent.grant()</code> and <code>window.EkhayaAnalyticsConsent.revoke()</code>.</small>
+        </> : <small>Domain ownership is not verified. Tracking and installation are disabled until verification succeeds.</small>}
         {site.status === "paused" && <small>Tracking is paused. The collector will reject new events until tracking is resumed.</small>}
-        <small>After adding the script, connect your website&apos;s consent banner to <code>window.EkhayaAnalyticsConsent.grant()</code> and <code>window.EkhayaAnalyticsConsent.revoke()</code>.</small>
       </article>) : <p className="workspace-muted">No tracking sites have been added yet.</p>}
     </div>
   </section>;
