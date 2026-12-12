@@ -13,6 +13,7 @@ import {
   visibilityAudits,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { getBusinessSubscriptionAccess } from "@/lib/subscription";
 
 export async function runVisibilityAuditAction(formData: FormData) {
   const user = await getCurrentUser();
@@ -26,6 +27,8 @@ export async function runVisibilityAuditAction(formData: FormData) {
     .where(and(eq(businessMemberships.businessId, businessId), eq(businessMemberships.userId, user.id)))
     .limit(1);
   if (!membership.length) return;
+  const access = await getBusinessSubscriptionAccess(businessId);
+  if (!access.allowed) return;
 
   const rows = await getDb().select({
     name: businesses.name,
@@ -151,6 +154,8 @@ export async function updateRecommendationAction(formData: FormData) {
     .where(and(eq(businessMemberships.businessId, businessId), eq(businessMemberships.userId, user.id)))
     .limit(1);
   if (!membership.length) return;
+  const access = await getBusinessSubscriptionAccess(businessId);
+  if (!access.allowed) return;
 
   const updated = await getDb().update(auditRecommendations)
     .set({ status, updatedAt: new Date() })
