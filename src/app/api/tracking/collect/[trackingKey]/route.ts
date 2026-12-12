@@ -46,7 +46,8 @@ function cors(origin: string) {
 
 async function findSite(key: string) {
   const rows = await getDb().select({
-    id: trackingSites.id, domain: trackingSites.domain, status: trackingSites.status,\n    verified: sql<boolean>`EXISTS (SELECT 1 FROM tracking_site_verifications v WHERE v.site_id = ${trackingSites.id} AND v.verified_at IS NOT NULL)`,
+    id: trackingSites.id, domain: trackingSites.domain, status: trackingSites.status,
+    verified: sql<boolean>`EXISTS (SELECT 1 FROM tracking_site_verifications v WHERE v.site_id = ${trackingSites.id} AND v.verified_at IS NOT NULL)`,
   }).from(trackingSites).where(eq(trackingSites.publicKey, key)).limit(1);
   return rows[0] ?? null;
 }
