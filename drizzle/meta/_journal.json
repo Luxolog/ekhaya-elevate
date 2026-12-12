@@ -92,13 +92,6 @@
       "when": 1797111000000,
       "tag": "0013_remove_deployment_otp",
       "breakpoints": true
-    },
-    {
-      "idx": 12,
-      "version": "7",
-      "when": 1797111000000,
-      "tag": "0013_remove_deployment_otp",
-      "breakpoints": true
     }
   ]
 }
