@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getDb } from "@/db";
 import { trackingEvents, trackingSites } from "@/db/schema";
 import { requireOwner } from "@/lib/owner";
-import TrackingSitesManager from "./tracking-sites-manager";
+import TrackingSitesManager from "@/components/tracking-sites-manager";
 
 export const dynamic = "force-dynamic";
 
