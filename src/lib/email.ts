@@ -1,10 +1,10 @@
 import nodemailer from "nodemailer";
 
 function getTransport() {
-  const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
+  const host = process.env.SMTP_HOST || "mail.ekhayatech.co.za";
+  const user = process.env.SMTP_USER || "hello@ekhayatech.co.za";
   const pass = process.env.SMTP_PASSWORD;
-  const port = Number(process.env.SMTP_PORT || "587");
+  const port = Number(process.env.SMTP_PORT || "465");
   if (!host || !user || !pass || !Number.isFinite(port)) {
     throw new Error("SMTP is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASSWORD.");
   }
