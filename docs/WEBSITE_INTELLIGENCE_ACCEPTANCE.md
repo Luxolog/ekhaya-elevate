@@ -4,7 +4,9 @@
 Website Intelligence is an integrated public-site assessment and prospecting capability. It reuses Ekhaya Elevate authentication, owner access, business records, visual system and persistence. It does not duplicate consent-based visitor analytics.
 
 ## WI-1 — Public website health and SEO evidence
-- Accept a public HTTP/HTTPS website URL and scan its homepage.
+- Accept a public HTTP/HTTPS website URL and scan the homepage plus up to four same-origin HTML pages (maximum five pages total).
+- Strip URL fragments, deduplicate candidate URLs, skip non-HTML pages and reject cross-origin navigation or redirects during secondary-page scans.
+- Persist per-page observed title, description, heading counts, image/alt counts, link counts, URL and HTTP status in the audit snapshot.
 - Check HTTP response, HTTPS, title, meta description, canonical, robots meta, viewport, H1/H2, image alt attributes, internal/external links, Open Graph, JSON-LD, robots.txt, sitemap.xml and selected security headers.
 - Store the result with timestamp, score, evidence and findings for history.
 - Findings must be evidence-based and show their observed values.
