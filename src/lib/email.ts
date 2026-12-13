@@ -12,7 +12,7 @@ function getTransport() {
 }
 
 export async function sendVerificationEmail(to: string, token: string) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
   const verifyUrl = new URL("/elevate/verify/", appUrl);
   verifyUrl.searchParams.set("token", token);
   const from = process.env.SMTP_FROM || "Ekhaya Technologies <hello@ekhayatech.co.za>";
