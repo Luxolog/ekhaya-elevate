@@ -168,3 +168,29 @@
  .report-sheet .tracking-site-card{break-inside:avoid;border-color:#d7dce5}
  .report-sheet h2,.report-sheet h3{break-after:avoid}
 }
+
+
+/* Plain-language, guided merchant profile forms */
+.onboarding-card{max-width:900px}
+.onboarding-progress{display:flex;justify-content:space-between;gap:12px;margin:24px 0 8px;padding:12px 14px;border-radius:9px;background:#f4f6fc;color:#66718a;font-size:10px;font-weight:700;letter-spacing:.45px}
+.friendly-form{display:grid!important;gap:0!important;margin-top:10px!important}
+.friendly-form-section{padding:27px 0;border-bottom:1px solid #edf0f5}
+.friendly-section-heading{display:flex;align-items:flex-start;gap:13px;margin-bottom:20px}
+.friendly-section-heading>span{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:9px;background:#edf1ff;color:#4963c6;font:800 11px Manrope,sans-serif}
+.friendly-section-heading h2{margin:0 0 5px;font:700 16px Manrope,sans-serif;color:#1b2540}
+.friendly-section-heading p{margin:0;color:#7b8497;font-size:11px;line-height:1.6}
+.friendly-fields{display:grid;gap:16px}
+.friendly-fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.friendly-fields label{display:grid;align-content:start;gap:7px;color:#35405a;font-size:12px;font-weight:700}
+.friendly-fields label.full{grid-column:1/-1}
+.friendly-fields label em{display:inline-block;margin-left:5px;color:#8b93a5;font-size:9px;font-style:normal;font-weight:500}
+.friendly-fields label small{color:#7c8598;font-size:10px;font-weight:400;line-height:1.5}
+.friendly-fields input,.friendly-fields textarea,.friendly-fields select{width:100%;min-height:44px;padding:11px 12px;border:1px solid #dfe3ed;border-radius:9px;background:#fff;color:#202a43;font:500 12px 'DM Sans',Arial,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
+.friendly-fields textarea{min-height:78px;resize:vertical}
+.friendly-fields input:focus,.friendly-fields textarea:focus,.friendly-fields select:focus{border-color:#7186e2;box-shadow:0 0 0 3px #3157d51a}
+.friendly-fields input::placeholder,.friendly-fields textarea::placeholder{color:#a0a7b6;font-weight:400}
+.friendly-form-footer{display:grid;gap:13px;padding-top:24px}
+.friendly-form-footer>p{margin:0;color:#7a8498;font-size:11px;line-height:1.6}
+.friendly-form-footer .auth-button{max-width:300px}
+.friendly-form-footer .auth-link{justify-self:start}
+@media(max-width:600px){.friendly-fields.two{grid-template-columns:1fr}.friendly-fields label.full{grid-column:auto}.friendly-form-section{padding:22px 0}.onboarding-progress{align-items:flex-start;flex-direction:column}.friendly-form-footer .auth-button{max-width:none}}
