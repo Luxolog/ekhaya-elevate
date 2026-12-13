@@ -18,9 +18,11 @@ CREATE TABLE IF NOT EXISTS "businesses" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "businesses_status_idx" ON "businesses" ("onboarding_status");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "businesses_city_idx" ON "businesses" ("city");
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "business_profiles" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "business_id" uuid NOT NULL UNIQUE REFERENCES "businesses"("id") ON DELETE CASCADE,
@@ -37,7 +39,7 @@ CREATE TABLE IF NOT EXISTS "business_profiles" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL
 );
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "visibility_audits" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "business_id" uuid NOT NULL REFERENCES "businesses"("id") ON DELETE CASCADE,
@@ -48,8 +50,9 @@ CREATE TABLE IF NOT EXISTS "visibility_audits" (
   "audited_at" timestamptz DEFAULT now() NOT NULL,
   "created_at" timestamptz DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "visibility_audits_business_date_idx" ON "visibility_audits" ("business_id","audited_at");
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "audit_recommendations" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "audit_id" uuid NOT NULL REFERENCES "visibility_audits"("id") ON DELETE CASCADE,
@@ -63,8 +66,9 @@ CREATE TABLE IF NOT EXISTS "audit_recommendations" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "audit_recommendations_business_idx" ON "audit_recommendations" ("business_id","status");
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "generated_content" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "business_id" uuid NOT NULL REFERENCES "businesses"("id") ON DELETE CASCADE,
@@ -79,8 +83,9 @@ CREATE TABLE IF NOT EXISTS "generated_content" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "generated_content_business_idx" ON "generated_content" ("business_id","status");
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "subscriptions" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "business_id" uuid NOT NULL REFERENCES "businesses"("id") ON DELETE RESTRICT,
@@ -101,8 +106,9 @@ CREATE TABLE IF NOT EXISTS "subscriptions" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "subscriptions_business_status_idx" ON "subscriptions" ("business_id","status");
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "billing_events" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "subscription_id" uuid REFERENCES "subscriptions"("id") ON DELETE RESTRICT,
@@ -118,8 +124,9 @@ CREATE TABLE IF NOT EXISTS "billing_events" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   CONSTRAINT "billing_events_gateway_event_uidx" UNIQUE ("gateway","gateway_event_id")
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "billing_events_business_idx" ON "billing_events" ("business_id","created_at");
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "external_connections" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "business_id" uuid NOT NULL REFERENCES "businesses"("id") ON DELETE CASCADE,
@@ -135,8 +142,9 @@ CREATE TABLE IF NOT EXISTS "external_connections" (
   "created_at" timestamptz DEFAULT now() NOT NULL,
   "updated_at" timestamptz DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "external_connections_business_provider_idx" ON "external_connections" ("business_id","provider");
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "activity_logs" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "business_id" uuid REFERENCES "businesses"("id") ON DELETE SET NULL,
@@ -147,8 +155,9 @@ CREATE TABLE IF NOT EXISTS "activity_logs" (
   "details" jsonb DEFAULT '{}'::jsonb NOT NULL,
   "created_at" timestamptz DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "activity_logs_business_date_idx" ON "activity_logs" ("business_id","created_at");
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "suppression_records" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "email" varchar(254),
@@ -158,5 +167,8 @@ CREATE TABLE IF NOT EXISTS "suppression_records" (
   "suppressed_at" timestamptz DEFAULT now() NOT NULL,
   "metadata" jsonb DEFAULT '{}'::jsonb NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "suppression_records_email_idx" ON "suppression_records" ("email");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "suppression_records_phone_idx" ON "suppression_records" ("phone");
+--> statement-breakpoint
