@@ -22,6 +22,20 @@
       "when": 1797070200000,
       "tag": "0003_auth_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797262000000,
+      "tag": "0004_elevate_feature_backfill_1",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797262001000,
+      "tag": "0005_elevate_feature_backfill_2",
+      "breakpoints": true
     }
   ]
 }
