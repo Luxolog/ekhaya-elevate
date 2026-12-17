@@ -64,3 +64,73 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
+
+  api-acceptance:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: elevate_ci
+          POSTGRES_PASSWORD: elevate_ci_only
+          POSTGRES_DB: elevate_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U elevate_ci -d elevate_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports:
+          - 1025:1025
+          - 8025:8025
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Apply application schema to isolated PostgreSQL
+        env:
+          PGPASSWORD: elevate_ci_only
+        run: |
+          psql -h localhost -U elevate_ci -d elevate_ci -v ON_ERROR_STOP=1 -f drizzle/0001_initial.sql
+          psql -h localhost -U elevate_ci -d elevate_ci -v ON_ERROR_STOP=1 -f drizzle/0002_identity_and_memberships.sql
+          psql -h localhost -U elevate_ci -d elevate_ci -v ON_ERROR_STOP=1 -f drizzle/0003_auth_rate_limits.sql
+      - name: Build Elevate
+        env:
+          DATABASE_URL: postgresql://elevate_ci:elevate_ci_only@localhost:5432/elevate_ci
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          SMTP_HOST: 127.0.0.1
+          SMTP_PORT: 1025
+          SMTP_USER: ci
+          SMTP_PASSWORD: ci
+          SMTP_FROM: "Ekhaya CI <ci@example.test>"
+        run: npm run build
+      - name: Start app and wait for health endpoint
+        env:
+          DATABASE_URL: postgresql://elevate_ci:elevate_ci_only@localhost:5432/elevate_ci
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          SMTP_HOST: 127.0.0.1
+          SMTP_PORT: 1025
+          SMTP_USER: ci
+          SMTP_PASSWORD: ci
+          SMTP_FROM: "Ekhaya CI <ci@example.test>"
+        run: |
+          npm start > /tmp/elevate.log 2>&1 &
+          for attempt in $(seq 1 40); do
+            if curl --fail http://127.0.0.1:3000/elevate/api/health/; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/elevate.log
+          exit 1
+      - name: Exercise registration, verification email, login, onboarding and session revocation APIs
+        env:
+          ELEVATE_TEST_BASE_URL: http://127.0.0.1:3000
+          MAILPIT_API_URL: http://127.0.0.1:8025
+        run: node tests/integration/auth-onboarding-api.mjs
