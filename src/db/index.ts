@@ -1,8 +1,7 @@
-import { neon, Pool } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-serverless";
+import { Pool } from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 
-let sqlClient: ReturnType<typeof neon> | null = null;
 let poolClient: Pool | null = null;
 let dbClient: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
@@ -11,20 +10,27 @@ function getConnection() {
   if (!connectionString) {
     throw new Error("DATABASE_URL is not configured. Add your Ekhaya Elevate Neon connection string.");
   }
-  if (!sqlClient || !poolClient || !dbClient) {
-    sqlClient = neon(connectionString);
-    poolClient = new Pool({ connectionString, max: 5 });
+  if (!poolClient || !dbClient) {
+    poolClient = new Pool({
+      connectionString,
+      max: 5,
+      ssl: connectionString.includes("localhost") || connectionString.includes("127.0.0.1")
+        ? false
+        : { rejectUnauthorized: false },
+    });
     dbClient = drizzle(poolClient, { schema });
   }
-  return { sql: sqlClient, db: dbClient };
+  return { db: dbClient, pool: poolClient };
 }
 
-/** Connections are created on first use; Pool-backed Drizzle supports the transactions used by auth and onboarding. */
+/** TCP-backed Pool works with Neon PostgreSQL and standard PostgreSQL CI service containers. */
 export function getDb() {
   return getConnection().db;
 }
 
-/** Lightweight HTTP client for the read-only health check. */
-export function getSql() {
-  return getConnection().sql;
+/** Lightweight database probe for the health endpoint. */
+export async function getSql() {
+  const { pool } = getConnection();
+  const result = await pool.query("select current_database() as database, current_timestamp as checked_at");
+  return result.rows;
 }
