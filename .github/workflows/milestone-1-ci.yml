@@ -16,6 +16,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  identity-schema-acceptance:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: elevate_ci
+          POSTGRES_PASSWORD: elevate_ci_only
+          POSTGRES_DB: elevate_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U elevate_ci -d elevate_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Apply existing schema and additive identity migrations to ephemeral CI database
+        env:
+          PGPASSWORD: elevate_ci_only
+        run: |
+          psql -h localhost -U elevate_ci -d elevate_ci -v ON_ERROR_STOP=1 -f drizzle/0001_initial.sql
+          psql -h localhost -U elevate_ci -d elevate_ci -v ON_ERROR_STOP=1 -f drizzle/0002_identity_and_memberships.sql
+          psql -h localhost -U elevate_ci -d elevate_ci -v ON_ERROR_STOP=1 -f drizzle/0003_auth_rate_limits.sql
+      - name: Verify merchant identity, verification/session/reset token lifecycle and tenant uniqueness
+        env:
+          PGPASSWORD: elevate_ci_only
+        run: psql -h localhost -U elevate_ci -d elevate_ci -v ON_ERROR_STOP=1 -f tests/ci/identity-onboarding-schema.sql
+
   quality:
     runs-on: ubuntu-latest
     steps:
