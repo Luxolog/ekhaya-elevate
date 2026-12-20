@@ -4,7 +4,7 @@ import { sql } from "@/db";
 import SignOutButton from "@/components/SignOutButton";
 
 export default async function DashboardPage() {
-  const session = await auth.getSession();
+  const { data: session } = await auth.getSession();
   if (!session?.user?.id) redirect("/sign-in");
   const memberships = await sql`
     SELECT b.id, b.name, b.onboarding_status
