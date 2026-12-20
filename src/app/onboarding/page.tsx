@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
+import BusinessSetupForm from "@/components/BusinessSetupForm";
 
 export default async function OnboardingPage() {
   const session = await auth.getSession();
   if (!session?.user) redirect("/sign-in");
-  return <main className="auth-shell"><section className="auth-card"><p className="auth-eyebrow">STEP 1 OF SETUP</p><h1>Welcome to Ekhaya Elevate, {session.user.name || "merchant"}.</h1><p>Your account has been created. Business setup and tenant membership linking are the next onboarding milestone; this page does not yet create or claim a business record.</p><a className="auth-button-link" href="/dashboard">Continue to workspace</a></section></main>;
+  return <main className="auth-shell"><section className="auth-card"><p className="auth-eyebrow">STEP 1 OF SETUP</p><h1>Set up your business workspace</h1><p>Tell Elevate about your business. This creates your business profile, securely links your signed-in account as its owner and starts a 14-day trial.</p><BusinessSetupForm /></section></main>;
 }
