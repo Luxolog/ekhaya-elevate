@@ -14,7 +14,7 @@ const businessInput = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await auth.getSession();
+  const { data: session } = await auth.getSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in before registering a business." }, { status: 401 });
   }
