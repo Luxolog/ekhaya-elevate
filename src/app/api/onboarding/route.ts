@@ -25,6 +25,10 @@ export async function POST(request: Request) {
   }
 
   const userId = session.user.id;
+  const existing = await sql`SELECT business_id FROM business_memberships WHERE auth_user_id = ${userId} AND status = 'active' LIMIT 1`;
+  if (existing.length) {
+    return NextResponse.json({ error: "Your business workspace already exists. Sign in to continue." }, { status: 409 });
+  }
   const data = parsed.data;
   const slug = `${data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120)}-${crypto.randomUUID().slice(0, 8)}`;
 
@@ -44,7 +48,7 @@ export async function POST(request: Request) {
         RETURNING business_id
       ), trial AS (
         INSERT INTO subscriptions (business_id, status, trial_starts_at, trial_ends_at, activation_fee, monthly_fee, billing_day, grace_ends_on_day)
-        SELECT business_id, 'trialing', now(), now() + interval '14 days', 199.00, 99.00, 1, 5 FROM initial_profile
+        SELECT business_id, 'trialing', now(), now() + interval '14 days', 0.00, 199.00, 1, 5 FROM initial_profile
         RETURNING business_id
       )
       SELECT businesses.id, businesses.name FROM businesses JOIN trial ON trial.business_id = businesses.id
