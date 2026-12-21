@@ -60,7 +60,7 @@ export async function POST(request: Request) {
         FROM authorized_business JOIN saved_profile ON saved_profile.business_id=authorized_business.id
       `;
       if (!updated.length) return NextResponse.json({ error: "Business workspace not found for this account." }, { status: 404 });
-      return NextResponse.json({ business, message: "Business and visibility profile saved." }, { status: 200 });
+      return NextResponse.json({ business: updated[0], message: "Business and visibility profile saved." }, { status: 200 });
     }
 
     const slug = `${data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120)}-${crypto.randomUUID().slice(0, 8)}`;
