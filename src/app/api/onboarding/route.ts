@@ -39,24 +39,29 @@ export async function POST(request: Request) {
     let business;
     if (existing.length) {
       const updated = await sql`
-        UPDATE businesses b SET name=${data.name}, industry=${data.industry}, email=${data.email},
-          phone=${data.phone || null}, website_url=${data.websiteUrl || null},
-          province=${data.province || null}, city=${data.city || null}, updated_at=now()
-        FROM business_memberships m
-        WHERE b.id=m.business_id AND m.business_id=${existing[0].business_id}
-          AND m.auth_user_id=${userId} AND m.status='active'
-        RETURNING b.id, b.name
+        WITH authorized_business AS (
+          UPDATE businesses b SET name=${data.name}, industry=${data.industry}, email=${data.email},
+            phone=${data.phone || null}, website_url=${data.websiteUrl || null},
+            province=${data.province || null}, city=${data.city || null}, updated_at=now()
+          FROM business_memberships m
+          WHERE b.id=m.business_id AND m.business_id=${existing[0].business_id}
+            AND m.auth_user_id=${userId} AND m.status='active'
+          RETURNING b.id, b.name
+        ), saved_profile AS (
+          INSERT INTO business_profiles (business_id, primary_category, short_description, services, keywords, seo_title, seo_description, social_bio, updated_at)
+          SELECT id, ${data.primaryCategory || null}, ${data.shortDescription || null}, ${JSON.stringify(services)}::jsonb, ${JSON.stringify(keywords)}::jsonb, ${data.seoTitle || null}, ${data.seoDescription || null}, ${data.socialBio || null}, now()
+          FROM authorized_business
+          ON CONFLICT (business_id) DO UPDATE SET primary_category=EXCLUDED.primary_category,
+            short_description=EXCLUDED.short_description, services=EXCLUDED.services, keywords=EXCLUDED.keywords,
+            seo_title=EXCLUDED.seo_title, seo_description=EXCLUDED.seo_description,
+            social_bio=EXCLUDED.social_bio, updated_at=now()
+          RETURNING business_id
+        )
+        SELECT authorized_business.id, authorized_business.name
+        FROM authorized_business JOIN saved_profile ON saved_profile.business_id=authorized_business.id
       `;
       if (!updated.length) return NextResponse.json({ error: "Business workspace not found for this account." }, { status: 404 });
       business = updated[0];
-      await sql`
-        INSERT INTO business_profiles (business_id, primary_category, short_description, services, keywords, seo_title, seo_description, social_bio, updated_at)
-        VALUES (${business.id}, ${data.primaryCategory || null}, ${data.shortDescription || null}, ${JSON.stringify(services)}::jsonb, ${JSON.stringify(keywords)}::jsonb, ${data.seoTitle || null}, ${data.seoDescription || null}, ${data.socialBio || null}, now())
-        ON CONFLICT (business_id) DO UPDATE SET primary_category=EXCLUDED.primary_category,
-          short_description=EXCLUDED.short_description, services=EXCLUDED.services, keywords=EXCLUDED.keywords,
-          seo_title=EXCLUDED.seo_title, seo_description=EXCLUDED.seo_description,
-          social_bio=EXCLUDED.social_bio, updated_at=now()
-      `;
       return NextResponse.json({ business, message: "Business and visibility profile saved." }, { status: 200 });
     }
 
