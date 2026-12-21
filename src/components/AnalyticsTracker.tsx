@@ -46,7 +46,10 @@ export default function AnalyticsTracker() {
 
   useEffect(() => {
     const saved = localStorage.getItem(CONSENT_KEY);
-    if (saved === "accepted" || saved === "rejected") {\n      // Hydrate persisted consent after mount to avoid server/client markup mismatch.\n      // eslint-disable-next-line react-hooks/set-state-in-effect\n      setConsent(saved);\n    }
+    if (saved === "accepted" || saved === "rejected") {
+      // Hydrate persisted consent after mount to avoid server/client markup mismatch.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setConsent(saved);\n    }
   }, []);
 
   useEffect(() => {
