@@ -70,7 +70,7 @@ export async function POST(request: Request) {
       WITH new_business AS (
         INSERT INTO businesses (name, slug, industry, email, phone, website_url, province, city, country_code, onboarding_status)
         VALUES (${data.name}, ${slug}, ${data.industry}, ${data.email}, ${data.phone || null}, ${data.websiteUrl || null}, ${data.province || null}, ${data.city || null}, 'ZA', 'in_progress')
-        RETURNING id
+        RETURNING id, name
       ), owner_link AS (
         INSERT INTO business_memberships (business_id, auth_user_id, role, status)
         SELECT id, ${userId}, 'owner', 'active' FROM new_business RETURNING business_id
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
         INSERT INTO subscriptions (business_id, status, trial_starts_at, trial_ends_at, activation_fee, monthly_fee, billing_day, grace_ends_on_day)
         SELECT business_id, 'trialing', now(), now() + interval '14 days', 0.00, 199.00, 1, 5 FROM initial_profile RETURNING business_id
       )
-      SELECT businesses.id, businesses.name FROM businesses JOIN trial ON trial.business_id = businesses.id
+      SELECT new_business.id, new_business.name FROM new_business JOIN trial ON trial.business_id = new_business.id
     `;
     return NextResponse.json({ business: created[0], message: "Business workspace and visibility profile created." }, { status: 201 });
   } catch (error) {
