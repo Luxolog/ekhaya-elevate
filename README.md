@@ -15,9 +15,10 @@ Ekhaya Elevate is an intelligent business discoverability and marketing workspac
 ## Commercial model
 
 - 14-day free trial
-- R199 once-off activation fee when converting
-- R99 monthly subscription, billed on the 1st
-- 5-day grace period; accounts remain active through the 5th and suspend on the 6th if unpaid
+- R49/month for an individual module
+- R199/month for the complete all-modules package
+- No activation fee in the current offer
+- Billing gateway and automatic recurring collection are not yet connected; trial and plan records are currently stored in the application database only
 
 ## Merchant signup and onboarding
 
@@ -25,7 +26,8 @@ Ekhaya Elevate is an intelligent business discoverability and marketing workspac
 - Auth API is served under `/api/auth`; private routes are protected by Neon Auth middleware and server-side session checks.
 - `/onboarding` collects business details and calls a server endpoint. The endpoint derives the owner ID from the verified session, creates the business, owner membership, profile and 14-day trial in a single SQL statement. It never trusts a user ID submitted by the browser.
 - `/dashboard` reads the merchant's business only through their active membership; users without a business are redirected to onboarding.
-- The first workspace is intentionally a scaffold; visibility audits, recommendations and content modules still need implementation.
+- Discover, Convert, Grow and Insights are first-release guided workspace views. External visibility checks, lead tracking, publishing integrations and analytics are not yet connected.
+- Real merchant signup still requires production auth/email configuration and browser acceptance testing.
 
 ## Local development
 
