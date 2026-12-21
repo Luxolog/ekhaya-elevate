@@ -17,7 +17,7 @@ export default function BusinessSetupForm({ initial }: { initial?: BusinessFormV
       const response = await fetch("/api/onboarding", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       const result = await response.json();
       if (!response.ok) { setMessage(result.error || "Unable to save business details."); return; }
-      window.location.assign("/discover");
+      window.location.assign("/dashboard");
     } catch { setMessage("Could not save your business details. Please try again."); }
     finally { setBusy(false); }
   }
