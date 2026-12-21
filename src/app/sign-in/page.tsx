@@ -17,7 +17,7 @@ export default function SignInPage() {
     try {
       const result = await authClient.signIn.email({ email, password });
       if (result.error) setMessage(result.error.message || "Sign-in failed.");
-      else window.location.assign("/dashboard");
+      else window.location.assign("/elevate/dashboard/");
     } catch {
       setMessage("Sign-in could not be completed. Check your details and try again.");
     } finally {
