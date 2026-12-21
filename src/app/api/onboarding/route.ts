@@ -25,11 +25,26 @@ export async function POST(request: Request) {
   }
 
   const userId = session.user.id;
-  const existing = await sql`SELECT business_id FROM business_memberships WHERE auth_user_id = ${userId} AND status = 'active' LIMIT 1`;
-  if (existing.length) {
-    return NextResponse.json({ error: "Your business workspace already exists. Sign in to continue." }, { status: 409 });
-  }
+  const existing = await sql`SELECT business_id FROM business_memberships WHERE auth_user_id = ${userId} AND status = 'active' ORDER BY created_at ASC LIMIT 1`;
   const data = parsed.data;
+  if (existing.length) {
+    try {
+      const updated = await sql`
+        UPDATE businesses b SET name=${data.name}, industry=${data.industry}, email=${data.email},
+          phone=${data.phone || null}, website_url=${data.websiteUrl || null},
+          province=${data.province || null}, city=${data.city || null}, updated_at=now()
+        FROM business_memberships m
+        WHERE b.id=m.business_id AND m.business_id=${existing[0].business_id}
+          AND m.auth_user_id=${userId} AND m.status='active'
+        RETURNING b.id, b.name
+      `;
+      if (!updated.length) return NextResponse.json({ error: "Business workspace not found for this account." }, { status: 404 });
+      return NextResponse.json({ business: updated[0], message: "Business details updated." }, { status: 200 });
+    } catch (error) {
+      console.error("Elevate business update failed", error);
+      return NextResponse.json({ error: "We couldn't update your business details. Please try again." }, { status: 500 });
+    }
+  }
   const slug = `${data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120)}-${crypto.randomUUID().slice(0, 8)}`;
 
   try {
