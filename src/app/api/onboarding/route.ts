@@ -11,24 +11,33 @@ const businessInput = z.object({
   websiteUrl: z.string().trim().url().max(2000).optional().or(z.literal("")),
   province: z.string().trim().max(80).optional().or(z.literal("")),
   city: z.string().trim().max(100).optional().or(z.literal("")),
+  primaryCategory: z.string().trim().max(120).optional().or(z.literal("")),
+  shortDescription: z.string().trim().max(1000).optional().or(z.literal("")),
+  servicesText: z.string().max(5000).optional().or(z.literal("")),
+  keywordsText: z.string().max(3000).optional().or(z.literal("")),
+  seoTitle: z.string().trim().max(70).optional().or(z.literal("")),
+  seoDescription: z.string().trim().max(170).optional().or(z.literal("")),
+  socialBio: z.string().trim().max(500).optional().or(z.literal("")),
 });
+
+const lines = (value?: string) => (value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean).slice(0, 50);
 
 export async function POST(request: Request) {
   const { data: session } = await auth.getSession();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Sign in before registering a business." }, { status: 401 });
-  }
+  if (!session?.user?.id) return NextResponse.json({ error: "Sign in before registering a business." }, { status: 401 });
 
   const parsed = businessInput.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Please provide a valid business name, industry and contact email." }, { status: 400 });
-  }
+  if (!parsed.success) return NextResponse.json({ error: "Please provide valid business and profile details. Check the SEO title (70 characters) and description (170 characters) limits." }, { status: 400 });
 
   const userId = session.user.id;
-  const existing = await sql`SELECT business_id FROM business_memberships WHERE auth_user_id = ${userId} AND status = 'active' ORDER BY created_at ASC LIMIT 1`;
   const data = parsed.data;
-  if (existing.length) {
-    try {
+  const services = lines(data.servicesText);
+  const keywords = lines(data.keywordsText);
+
+  try {
+    const existing = await sql`SELECT business_id FROM business_memberships WHERE auth_user_id = ${userId} AND status = 'active' ORDER BY created_at ASC LIMIT 1`;
+    let business;
+    if (existing.length) {
       const updated = await sql`
         UPDATE businesses b SET name=${data.name}, industry=${data.industry}, email=${data.email},
           phone=${data.phone || null}, website_url=${data.websiteUrl || null},
@@ -39,15 +48,19 @@ export async function POST(request: Request) {
         RETURNING b.id, b.name
       `;
       if (!updated.length) return NextResponse.json({ error: "Business workspace not found for this account." }, { status: 404 });
-      return NextResponse.json({ business: updated[0], message: "Business details updated." }, { status: 200 });
-    } catch (error) {
-      console.error("Elevate business update failed", error);
-      return NextResponse.json({ error: "We couldn't update your business details. Please try again." }, { status: 500 });
+      business = updated[0];
+      await sql`
+        INSERT INTO business_profiles (business_id, primary_category, short_description, services, keywords, seo_title, seo_description, social_bio, updated_at)
+        VALUES (${business.id}, ${data.primaryCategory || null}, ${data.shortDescription || null}, ${JSON.stringify(services)}::jsonb, ${JSON.stringify(keywords)}::jsonb, ${data.seoTitle || null}, ${data.seoDescription || null}, ${data.socialBio || null}, now())
+        ON CONFLICT (business_id) DO UPDATE SET primary_category=EXCLUDED.primary_category,
+          short_description=EXCLUDED.short_description, services=EXCLUDED.services, keywords=EXCLUDED.keywords,
+          seo_title=EXCLUDED.seo_title, seo_description=EXCLUDED.seo_description,
+          social_bio=EXCLUDED.social_bio, updated_at=now()
+      `;
+      return NextResponse.json({ business, message: "Business and visibility profile saved." }, { status: 200 });
     }
-  }
-  const slug = `${data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120)}-${crypto.randomUUID().slice(0, 8)}`;
 
-  try {
+    const slug = `${data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120)}-${crypto.randomUUID().slice(0, 8)}`;
     const created = await sql`
       WITH new_business AS (
         INSERT INTO businesses (name, slug, industry, email, phone, website_url, province, city, country_code, onboarding_status)
@@ -55,22 +68,20 @@ export async function POST(request: Request) {
         RETURNING id
       ), owner_link AS (
         INSERT INTO business_memberships (business_id, auth_user_id, role, status)
-        SELECT id, ${userId}, 'owner', 'active' FROM new_business
-        RETURNING business_id
+        SELECT id, ${userId}, 'owner', 'active' FROM new_business RETURNING business_id
       ), initial_profile AS (
-        INSERT INTO business_profiles (business_id)
-        SELECT business_id FROM owner_link
-        RETURNING business_id
+        INSERT INTO business_profiles (business_id, primary_category, short_description, services, keywords, seo_title, seo_description, social_bio)
+        SELECT business_id, ${data.primaryCategory || null}, ${data.shortDescription || null}, ${JSON.stringify(services)}::jsonb, ${JSON.stringify(keywords)}::jsonb, ${data.seoTitle || null}, ${data.seoDescription || null}, ${data.socialBio || null}
+        FROM owner_link RETURNING business_id
       ), trial AS (
         INSERT INTO subscriptions (business_id, status, trial_starts_at, trial_ends_at, activation_fee, monthly_fee, billing_day, grace_ends_on_day)
-        SELECT business_id, 'trialing', now(), now() + interval '14 days', 0.00, 199.00, 1, 5 FROM initial_profile
-        RETURNING business_id
+        SELECT business_id, 'trialing', now(), now() + interval '14 days', 0.00, 199.00, 1, 5 FROM initial_profile RETURNING business_id
       )
       SELECT businesses.id, businesses.name FROM businesses JOIN trial ON trial.business_id = businesses.id
     `;
-    return NextResponse.json({ business: created[0], message: "Business workspace created." }, { status: 201 });
+    return NextResponse.json({ business: created[0], message: "Business workspace and visibility profile created." }, { status: 201 });
   } catch (error) {
-    console.error("Elevate onboarding failed", error);
-    return NextResponse.json({ error: "We couldn't create your workspace. Please try again." }, { status: 500 });
+    console.error("Elevate onboarding save failed", error);
+    return NextResponse.json({ error: "We couldn't save your business profile. Please try again." }, { status: 500 });
   }
 }
