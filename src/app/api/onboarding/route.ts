@@ -36,7 +36,6 @@ export async function POST(request: Request) {
 
   try {
     const existing = await sql`SELECT business_id FROM business_memberships WHERE auth_user_id = ${userId} AND status = 'active' ORDER BY created_at ASC LIMIT 1`;
-    let business;
     if (existing.length) {
       const updated = await sql`
         WITH authorized_business AS (
@@ -61,7 +60,6 @@ export async function POST(request: Request) {
         FROM authorized_business JOIN saved_profile ON saved_profile.business_id=authorized_business.id
       `;
       if (!updated.length) return NextResponse.json({ error: "Business workspace not found for this account." }, { status: 404 });
-      business = updated[0];
       return NextResponse.json({ business, message: "Business and visibility profile saved." }, { status: 200 });
     }
 
