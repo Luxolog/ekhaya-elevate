@@ -18,8 +18,7 @@ export default function SignUpPage() {
     try {
       const result = await authClient.signUp.email({ name, email, password });
       if (result.error) setMessage(result.error.message || "Unable to create account.");
-      else if (result.data?.user && !result.data?.token) setMessage("Account created. Please check your inbox for a verification email, verify your address, then sign in to continue.");
-      else window.location.assign("/onboarding");
+      else window.location.assign(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch {
       setMessage("Sign-up could not be completed. Please check your details and try again.");
     } finally {
