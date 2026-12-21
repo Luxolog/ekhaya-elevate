@@ -17,7 +17,7 @@ export default function VerifyEmailForm({ initialEmail }: { initialEmail: string
     try {
       const result = await authClient.emailOtp.verifyEmail({ email, otp });
       if (result.error) setMessage(result.error.message || "That code could not be verified. Check it and try again.");
-      else window.location.assign("/sign-in?verified=1");
+      else window.location.assign("/elevate/sign-in/?verified=1");
     } catch {
       setMessage("Verification could not be completed. Request a new code and try again.");
     } finally {
